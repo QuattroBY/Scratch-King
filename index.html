@@ -126,13 +126,13 @@
     }
     .nav-btn {
       flex: 1; background: transparent; border: 0;
-      color: #6b7280; padding: 12px 0;
-      font-size: 12px; font-weight: bold; cursor: pointer;
+      color: #6b7280; padding: 10px 0;
+      font-size: 11px; font-weight: bold; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
       transition: color 0.2s;
     }
     .nav-btn.active { color: #ffd700; }
-    .nav-btn .icon { font-size: 22px; }
+    .nav-btn .icon { font-size: 20px; }
 
     #modal {
       position: fixed; inset: 0;
@@ -245,6 +245,60 @@
     .lb-name { flex: 1; font-weight: bold; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-name .you { font-size: 11px; color: #ffd700; margin-left: 6px; }
     .lb-coins { font-size: 15px; font-weight: bold; color: #ffd700; white-space: nowrap; }
+
+    /* Реферальная система */
+    .ref-card {
+      width: 100%;
+      background: linear-gradient(135deg, #2a1f4a, #1a1230);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid rgba(139,92,246,0.4);
+      text-align: center;
+    }
+    .ref-card h2 { color: #ffd700; margin: 0 0 8px; font-size: 22px; }
+    .ref-card p { color: #9ca3af; font-size: 13px; margin: 0 0 16px; line-height: 1.4; }
+    .ref-code {
+      background: #0f0a1e;
+      border: 1px dashed #8b5cf6;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 20px; font-weight: bold;
+      letter-spacing: 3px;
+      color: #ffd700;
+      margin-bottom: 12px;
+      font-family: 'Courier New', monospace;
+    }
+    .ref-share-btn {
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      color: #fff; border: 0;
+      padding: 14px 24px; border-radius: 12px;
+      font-size: 16px; font-weight: bold; cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+    }
+    .ref-share-btn:active { transform: scale(0.95); }
+    .ref-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-top: 16px;
+    }
+    .ref-stat {
+      background: #0f0a1e;
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid rgba(139,92,246,0.2);
+    }
+    .ref-stat-value { font-size: 22px; font-weight: bold; color: #ffd700; }
+    .ref-stat-label { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+    .ref-info {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #6b7280;
+      text-align: left;
+      line-height: 1.5;
+      background: #0f0a1e;
+      padding: 12px;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
@@ -315,6 +369,34 @@
       <h1>🏆 Лидерборд</h1>
       <div id="leaderboard" style="width:100%; display:flex; flex-direction:column; gap:8px;"></div>
     </div>
+
+    <!-- НОВАЯ ВКЛАДКА: Друзья -->
+    <div class="tab-content" id="tab-friends">
+      <h1>👥 Друзья</h1>
+      <div class="ref-card">
+        <h2>Пригласи друга</h2>
+        <p>За каждого друга, который присоединится по твоей ссылке, ты получишь <b style="color:#ffd700;">🪙 200 монет</b> и <b style="color:#ffd700;">🎟️ 3 билета</b>!</p>
+        <div class="ref-code" id="refCode">—</div>
+        <button class="ref-share-btn" id="refShareBtn">📤 Поделиться ссылкой</button>
+        <div class="ref-stats">
+          <div class="ref-stat">
+            <div class="ref-stat-value" id="refCount">0</div>
+            <div class="ref-stat-label">Приглашено</div>
+          </div>
+          <div class="ref-stat">
+            <div class="ref-stat-value" id="refEarned">0</div>
+            <div class="ref-stat-label">Заработано 🪙</div>
+          </div>
+        </div>
+        <div class="ref-info">
+          💡 <b>Как это работает:</b><br>
+          1. Нажми «Поделиться» — откроется Telegram с готовым сообщением<br>
+          2. Друг перейдёт по ссылке и запустит игру<br>
+          3. Ты получишь награду автоматически<br><br>
+          <i>Сейчас работает локально (для теста). После подключения backend — реальные приглашения между устройствами.</i>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="nav">
@@ -322,6 +404,7 @@
     <button class="nav-btn" data-tab="quests"><span class="icon">📋</span> Квесты</button>
     <button class="nav-btn" data-tab="bonus"><span class="icon">🎁</span> Бонус</button>
     <button class="nav-btn" data-tab="leaderboard"><span class="icon">🏆</span> Топ</button>
+    <button class="nav-btn" data-tab="friends"><span class="icon">👥</span> Друзья</button>
   </div>
 
   <div id="modal">
@@ -346,9 +429,11 @@
     }
 
     // ---------- Состояние ----------
-    const SAVE_KEY = 'scratchking_v3';
+    const SAVE_KEY = 'scratchking_v4';
     const TICKET_REGEN_MS = 30 * 1000;
     const MAX_UPGRADE_LEVEL = 10;
+    const REF_REWARD_COINS = 200;
+    const REF_REWARD_TICKETS = 3;
 
     const DEFAULT_STATE = {
       coins: 0,
@@ -364,6 +449,12 @@
       quests: {},
       questsDay: null,
       selectedTicket: 'bronze',
+      // Реферальная система
+      refCode: null,
+      invitedBy: null,      // код пригласившего (если пришёл по ссылке)
+      invitedCount: 0,      // сколько приглашено (локально)
+      invitedEarned: 0,     // сколько заработано на приглашениях
+      pendingRefBonus: 0,   // награды, ожидающие получения (локально)
     };
 
     function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
@@ -393,6 +484,68 @@
       d.setDate(d.getDate() - 1);
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
+
+    // ---------- Реферальная система ----------
+    // Генерируем код игрока (один раз)
+    function ensureRefCode() {
+      if (!state.refCode) {
+        state.refCode = generateRefCode();
+        saveState();
+      }
+    }
+    function generateRefCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    // Проверяем start_param при запуске
+    function checkStartParam() {
+      const startParam = tg?.initDataUnsafe?.start_param;
+      if (!startParam) return;
+      if (!startParam.startsWith('ref_')) return;
+      const refCode = startParam.slice(4);
+      if (!refCode || state.invitedBy) return; // уже был приглашён
+      state.invitedBy = refCode;
+      // Локально: «пригласивший» — это тот же игрок в демо-режиме,
+      // поэтому просто начисляем себе небольшую награду за старт по ссылке
+      // (в реальной версии — начисляется пригласившему на сервере)
+      state.pendingRefBonus += 1;
+      state.coins += 100;
+      state.tickets = Math.min(getMaxTickets(), state.tickets + 1);
+      saveState();
+      renderWallet();
+      updateTicketPicker();
+      updateNewTicketButton();
+      haptic('success');
+    }
+
+    // ---------- Билеты ----------
+    function regenTickets() {
+      const now = Date.now();
+      const elapsed = now - state.lastRegen;
+      const max = getMaxTickets();
+      if (state.tickets >= max) { state.lastRegen = now; return; }
+      const gained = Math.floor(elapsed / TICKET_REGEN_MS);
+      if (gained > 0) {
+        state.tickets = Math.min(max, state.tickets + gained);
+        state.lastRegen += gained * TICKET_REGEN_MS;
+        saveState();
+      }
+    }
+    function getMaxTickets() { return 5 + state.upgrades.capacity * 2; }
+
+    // ---------- Прокачка ----------
+    function upgradeCost(kind, level) {
+      const base = { luck: 100, multiplier: 200, capacity: 300 }[kind];
+      return Math.floor(base * Math.pow(2, level));
+    }
+    const UPGRADE_DEFS = [
+      { key: 'luck', name: '🍀 Удача', desc: (l) => `Шанс выигрыша: +${l * 5}%` },
+      { key: 'multiplier', name: '✨ Множитель', desc: (l) => `Выигрыш ×${(1 + l * 0.2).toFixed(1)}` },
+      { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
+    ];
 
     // ---------- Типы билетов ----------
     const TICKET_TYPES = {
@@ -433,33 +586,6 @@
         ],
       },
     };
-    const TICKET_ORDER = ['bronze', 'silver', 'gold'];
-
-    // ---------- Билеты (регенерация бесплатных) ----------
-    function regenTickets() {
-      const now = Date.now();
-      const elapsed = now - state.lastRegen;
-      const max = getMaxTickets();
-      if (state.tickets >= max) { state.lastRegen = now; return; }
-      const gained = Math.floor(elapsed / TICKET_REGEN_MS);
-      if (gained > 0) {
-        state.tickets = Math.min(max, state.tickets + gained);
-        state.lastRegen += gained * TICKET_REGEN_MS;
-        saveState();
-      }
-    }
-    function getMaxTickets() { return 5 + state.upgrades.capacity * 2; }
-
-    // ---------- Прокачка ----------
-    function upgradeCost(kind, level) {
-      const base = { luck: 100, multiplier: 200, capacity: 300 }[kind];
-      return Math.floor(base * Math.pow(2, level));
-    }
-    const UPGRADE_DEFS = [
-      { key: 'luck', name: '🍀 Удача', desc: (l) => `Шанс выигрыша: +${l * 5}%` },
-      { key: 'multiplier', name: '✨ Множитель', desc: (l) => `Выигрыш ×${(1 + l * 0.2).toFixed(1)}` },
-      { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
-    ];
 
     // ---------- Призы ----------
     function rollPrize(ticketType) {
@@ -546,6 +672,8 @@
       renderQuests();
       renderStats();
       resultEl.classList.add('show');
+      updateTicketPicker();
+      updateNewTicketButton();
     }
 
     function canAffordTicket(type) {
@@ -553,7 +681,6 @@
       return state.coins >= TICKET_TYPES[type].cost;
     }
 
-    // Обновляет видимость/текст кнопки "Новый билет" и сообщение о нехватке
     function updateNewTicketButton() {
       const type = state.selectedTicket || 'bronze';
       if (type === 'bronze') {
@@ -562,7 +689,6 @@
           newTicketBtn.style.display = 'inline-block';
           newTicketBtn.textContent = 'Новый билет 🎟️';
         } else {
-          // Билеты кончились — кнопка активна, но покажет сообщение
           newTicketBtn.disabled = false;
           newTicketBtn.style.display = 'inline-block';
           const nextIn = Math.ceil((TICKET_REGEN_MS - (Date.now() - state.lastRegen)) / 1000);
@@ -586,17 +712,14 @@
       regenTickets();
       renderWallet();
       updateNewTicketButton();
-
       const type = state.selectedTicket || 'bronze';
 
-      // Проверка ресурсов
       if (type === 'bronze') {
         if (state.tickets <= 0) {
           haptic('error');
           resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
           resultTextEl.classList.add('empty');
           resultEl.classList.add('show');
-          // НЕ скрываем кнопку — она покажет таймер
           return;
         }
         state.tickets -= 1;
@@ -678,10 +801,7 @@
     ticketOptions.forEach(opt => {
       opt.addEventListener('click', () => {
         const type = opt.dataset.type;
-        if (!canAffordTicket(type)) {
-          haptic('error');
-          return;
-        }
+        if (!canAffordTicket(type)) { haptic('error'); return; }
         state.selectedTicket = type;
         saveState();
         updateTicketPicker();
@@ -857,6 +977,40 @@
       });
     }
 
+    // ---------- Друзья (реферальная система) ----------
+    function buildRefLink() {
+      const botUsername = tg?.initDataUnsafe?.user?.username
+        ? null // не используется, берём из конфига бота
+        : null;
+      // Ссылка на бота с параметром. Замени 'scratchking_bot' на username своего бота!
+      const BOT_USERNAME = 'scratchking_bot';
+      return `https://t.me/${Scratch King}?start=ref_${state.refCode}`;
+    }
+
+    function renderFriends() {
+      ensureRefCode();
+      document.getElementById('refCode').textContent = state.refCode;
+      document.getElementById('refCount').textContent = state.invitedCount;
+      document.getElementById('refEarned').textContent = state.invitedEarned;
+
+      const shareBtn = document.getElementById('refShareBtn');
+      // Клонируем кнопку, чтобы снять старые обработчики
+      const newBtn = shareBtn.cloneNode(true);
+      shareBtn.parentNode.replaceChild(newBtn, shareBtn);
+
+      newBtn.addEventListener('click', () => {
+        haptic('light');
+        const link = buildRefLink();
+        const text = `🎰 Играю в Scratch King! Стирай билеты и выигрывай монеты. Присоединяйся по моей ссылке:`;
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+        if (tg?.openTelegramLink) {
+          tg.openTelegramLink(shareUrl);
+        } else {
+          window.open(shareUrl, '_blank');
+        }
+      });
+    }
+
     // ---------- Вкладки ----------
     const navBtns = document.querySelectorAll('.nav-btn');
     navBtns.forEach(btn => {
@@ -869,6 +1023,7 @@
         if (tab === 'quests') renderQuests();
         if (tab === 'bonus') renderBonus();
         if (tab === 'leaderboard') renderLeaderboard();
+        if (tab === 'friends') renderFriends();
       });
     });
 
@@ -876,6 +1031,8 @@
     newTicketBtn.addEventListener('click', newTicket);
 
     // ---------- Старт ----------
+    ensureRefCode();
+    checkStartParam();
     ensureQuestsToday();
     regenTickets();
     renderWallet();
@@ -885,14 +1042,11 @@
     updateNewTicketButton();
     newTicket();
 
-    // Таймер обновления билетов и кнопки
     setInterval(() => {
       const before = state.tickets;
       regenTickets();
       if (state.tickets !== before) renderWallet();
       updateNewTicketButton();
-      // Если билеты кончились и маска уже стёрта — дадим возможность стирать,
-      // но только когда появится билет
     }, 1000);
   </script>
 </body>
