@@ -64,7 +64,6 @@
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn.gold { background: #ffd700; color: #0f0a1e; }
 
-    /* Нижняя навигация */
     #nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: #1a1230;
@@ -81,7 +80,6 @@
     .nav-btn.active { color: #ffd700; }
     .nav-btn .icon { font-size: 22px; }
 
-    /* Модалка */
     #modal {
       position: fixed; inset: 0;
       background: rgba(0,0,0,0.7);
@@ -119,11 +117,9 @@
       font-size: 15px; font-weight: bold; cursor: pointer;
     }
 
-    /* Контент вкладок */
     .tab-content { display: none; width: 100%; max-width: 360px; }
     .tab-content.active { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 
-    /* Квесты */
     .quest {
       width: 100%;
       background: #1a1230; border-radius: 12px;
@@ -146,7 +142,6 @@
     }
     .quest-btn:disabled { opacity: 0.4; cursor: not-allowed; background: #374151; color: #9ca3af; }
 
-    /* Бонус */
     .bonus-card {
       background: linear-gradient(135deg, #8b5cf6, #ffd700);
       border-radius: 20px; padding: 24px;
@@ -181,7 +176,6 @@
   </div>
 
   <div id="app">
-    <!-- Вкладка Игра -->
     <div class="tab-content active" id="tab-game">
       <h1>Scratch King</h1>
       <div class="card">
@@ -195,13 +189,11 @@
       <button id="shopBtn" class="btn gold">🛒 Магазин</button>
     </div>
 
-    <!-- Вкладка Квесты -->
     <div class="tab-content" id="tab-quests">
       <h1>Квесты</h1>
       <div id="quests" style="width:100%; display:flex; flex-direction:column; gap:10px;"></div>
     </div>
 
-    <!-- Вкладка Бонус -->
     <div class="tab-content" id="tab-bonus">
       <h1>Ежедневный бонус</h1>
       <div class="bonus-card">
@@ -233,7 +225,6 @@
     </div>
   </div>
 
-  <!-- Нижняя навигация -->
   <div id="nav">
     <button class="nav-btn active" data-tab="game">
       <span class="icon">🎰</span> Игра
@@ -246,7 +237,6 @@
     </button>
   </div>
 
-  <!-- Модалка магазина -->
   <div id="modal">
     <div class="sheet">
       <h2>🛒 Прокачка</h2>
@@ -279,36 +269,37 @@
       maxTickets: 5,
       lastRegen: Date.now(),
       upgrades: { luck: 0, multiplier: 0, capacity: 0 },
-      // Статистика
       totalTickets: 0,
       totalWon: 0,
       bestWin: 0,
-      // Ежедневный бонус
-      lastBonusDate: null,   // 'YYYY-MM-DD'
+      lastBonusDate: null,
       bonusStreak: 0,
-      // Квесты
-      quests: {},            // { id: { progress, claimed } }
-      questsDay: null,       // 'YYYY-MM-DD' — день, когда квесты сгенерированы
+      quests: {},
+      questsDay: null,
     };
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
+        if (!raw) return clone(DEFAULT_STATE);
         const saved = JSON.parse(raw);
         return {
-          ...structuredClone(DEFAULT_STATE),
+          ...clone(DEFAULT_STATE),
           ...saved,
           upgrades: { ...DEFAULT_STATE.upgrades, ...(saved.upgrades || {}) },
           quests: saved.quests || {},
         };
-      } catch { return structuredClone(DEFAULT_STATE); }
+      } catch { return clone(DEFAULT_STATE); }
     }
 
     let state = loadState();
     function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
 
-    // ---------- Утилиты дат ----------
+    // ---------- Даты ----------
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -319,7 +310,7 @@
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
 
-    // ---------- Восстановление билетов ----------
+    // ---------- Билеты ----------
     function regenTickets() {
       const now = Date.now();
       const elapsed = now - state.lastRegen;
@@ -345,7 +336,7 @@
       { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
     ];
 
-    // ---------- Генератор призов ----------
+    // ---------- Призы ----------
     const BASE_PRIZES = [
       { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
       { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
@@ -414,7 +405,6 @@
         state.bestWin = Math.max(state.bestWin, finalAmount);
         resultTextEl.textContent = `🎉 Выигрыш: ${finalAmount} монет!`;
         resultTextEl.classList.remove('empty');
-        // Квесты
         updateQuestProgress('tickets', 1);
         updateQuestProgress('win', 1);
         updateQuestProgress('coins', finalAmount);
@@ -523,9 +513,8 @@
     document.getElementById('closeShop').addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
 
-    // ---------- Ежедневный бонус ----------
+    // ---------- Бонус ----------
     function bonusReward(streak) {
-      // 50, 100, 150, ... максимум 500
       return Math.min(50 + (streak - 1) * 50, 500);
     }
     function renderBonus() {
@@ -533,7 +522,6 @@
       const canClaim = state.lastBonusDate !== today;
       let previewStreak = state.bonusStreak;
       if (canClaim) {
-        // Если последний раз забирал вчера — стрик продолжится, иначе сброс
         if (state.lastBonusDate === yesterdayStr()) previewStreak = state.bonusStreak + 1;
         else previewStreak = 1;
       }
@@ -559,25 +547,20 @@
     });
 
     // ---------- Квесты ----------
-    // Определения квестов (ежедневные)
     const QUEST_DEFS = [
       { id: 'tickets', title: 'Сотри 5 билетов', target: 5, reward: 100, rewardType: 'coins' },
       { id: 'win', title: 'Выиграй 3 раза', target: 3, reward: 2, rewardType: 'tickets' },
       { id: 'coins', title: 'Выиграй 500 монет', target: 500, reward: 200, rewardType: 'coins' },
     ];
-
     function ensureQuestsToday() {
       const today = todayStr();
       if (state.questsDay !== today) {
         state.questsDay = today;
         state.quests = {};
-        for (const q of QUEST_DEFS) {
-          state.quests[q.id] = { progress: 0, claimed: false };
-        }
+        for (const q of QUEST_DEFS) state.quests[q.id] = { progress: 0, claimed: false };
         saveState();
       }
     }
-
     function updateQuestProgress(id, delta) {
       ensureQuestsToday();
       const q = state.quests[id];
@@ -586,7 +569,6 @@
       q.progress = Math.min(def.target, q.progress + delta);
       saveState();
     }
-
     function renderQuests() {
       ensureQuestsToday();
       const container = document.getElementById('quests');
@@ -634,7 +616,10 @@
         if (tab === 'bonus') renderBonus();
       });
     });
-document.getElementById('newTicket').addEventListener('click', newTicket);
+
+    // ---------- Кнопка "Новый билет" — обработчик ----------
+    newTicketBtn.addEventListener('click', newTicket);
+
     // ---------- Старт ----------
     ensureQuestsToday();
     regenTickets();
