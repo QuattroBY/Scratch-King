@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ru">
 <head>
@@ -20,15 +19,20 @@
       min-height: 100%;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      padding: 24px; gap: 20px;
+      padding: 80px 24px 24px; gap: 20px;
     }
-    #wallet {
-      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    #topbar {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 10;
+    }
+    .pill {
       background: #1a1230; border: 1px solid #8b5cf6;
-      padding: 8px 20px; border-radius: 999px;
-      font-size: 18px; font-weight: bold; color: #ffd700;
-      display: flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 16px; font-weight: bold; color: #ffd700;
+      display: flex; align-items: center; gap: 6px;
     }
+    .pill.tickets { color: #60a5fa; border-color: #3b82f6; }
     h1 { color: #ffd700; font-size: 26px; margin: 0; }
     .card {
       position: relative; border-radius: 16px; overflow: hidden;
@@ -51,16 +55,59 @@
     #result.show { display: block; }
     #result p { color: #ffd700; font-size: 18px; font-weight: bold; margin: 0 0 12px; }
     #result p.empty { color: #9ca3af; }
-    button {
+    .btn {
       background: #8b5cf6; color: #fff; border: 0;
       padding: 12px 24px; border-radius: 12px;
       font-size: 16px; font-weight: bold; cursor: pointer;
     }
-    button:active { transform: scale(0.95); }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.gold { background: #ffd700; color: #0f0a1e; }
+
+    /* Модалка магазина */
+    #modal {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none; align-items: flex-end; justify-content: center;
+      z-index: 100;
+    }
+    #modal.show { display: flex; }
+    #shop {
+      background: #1a1230;
+      width: 100%; max-width: 480px;
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      max-height: 80vh; overflow-y: auto;
+    }
+    #shop h2 { color: #ffd700; margin: 0 0 16px; text-align: center; }
+    .upgrade {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0f0a1e; border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 10px;
+    }
+    .upgrade-info { flex: 1; }
+    .upgrade-name { font-weight: bold; font-size: 15px; }
+    .upgrade-desc { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+    .upgrade-level { font-size: 12px; color: #8b5cf6; margin-top: 4px; }
+    .upgrade-btn {
+      background: #8b5cf6; color: #fff; border: 0;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: bold; cursor: pointer;
+      white-space: nowrap;
+    }
+    .upgrade-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .close-btn {
+      width: 100%; background: #374151; color: #fff; border: 0;
+      padding: 12px; border-radius: 12px; margin-top: 10px;
+      font-size: 15px; font-weight: bold; cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div id="wallet">🪙 <span id="coins">0</span></div>
+  <div id="topbar">
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill tickets">🎟️ <span id="tickets">5</span></div>
+  </div>
 
   <div id="app">
     <h1>Scratch King</h1>
@@ -72,7 +119,17 @@
 
     <div id="result">
       <p id="resultText"></p>
-      <button id="newTicket">Новый билет</button>
+      <button id="newTicket" class="btn">Новый билет 🎟️</button>
+    </div>
+
+    <button id="shopBtn" class="btn gold">🛒 Магазин</button>
+  </div>
+
+  <div id="modal">
+    <div id="shop">
+      <h2>🛒 Прокачка</h2>
+      <div id="upgrades"></div>
+      <button id="closeShop" class="close-btn">Закрыть</button>
     </div>
   </div>
 
@@ -86,44 +143,98 @@
       tg.setHeaderColor?.('#0f0a1e');
       tg.setBackgroundColor?.('#0f0a1e');
     }
-
     function haptic(type = 'light') {
       if (!tg?.HapticFeedback) return;
-      if (type === 'success' || type === 'error') {
-        tg.HapticFeedback.notificationOccurred(type);
-      } else {
-        tg.HapticFeedback.impactOccurred(type);
+      if (type === 'success' || type === 'error') tg.HapticFeedback.notificationOccurred(type);
+      else tg.HapticFeedback.impactOccurred(type);
+    }
+
+    // ---------- Состояние ----------
+    const SAVE_KEY = 'scratchking_v1';
+    const TICKET_REGEN_MS = 30 * 1000; // 30 сек на билет
+    const MAX_UPGRADE_LEVEL = 10;
+
+    const DEFAULT_STATE = {
+      coins: 0,
+      tickets: 5,
+      maxTickets: 5,
+      lastRegen: Date.now(),
+      upgrades: {
+        luck: 0,       // 0..10
+        multiplier: 0, // 0..10
+        capacity: 0,   // 0..10
+      },
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const saved = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...saved,
+          upgrades: { ...DEFAULT_STATE.upgrades, ...(saved.upgrades || {}) },
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
       }
     }
 
-    // ---------- Кошелёк ----------
-    const STORAGE_KEY = 'scratchking_coins';
+    let state = loadState();
 
-    function loadCoins() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const n = raw ? parseInt(raw, 10) : 0;
-      return Number.isFinite(n) ? n : 0;
+    function saveState() {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     }
 
-    let coins = loadCoins();
-
-    function saveCoins() {
-      localStorage.setItem(STORAGE_KEY, String(coins));
+    // ---------- Восстановление билетов ----------
+    function regenTickets() {
+      const now = Date.now();
+      const elapsed = now - state.lastRegen;
+      const max = getMaxTickets();
+      if (state.tickets >= max) {
+        state.lastRegen = now;
+        return;
+      }
+      const gained = Math.floor(elapsed / TICKET_REGEN_MS);
+      if (gained > 0) {
+        state.tickets = Math.min(max, state.tickets + gained);
+        state.lastRegen += gained * TICKET_REGEN_MS;
+        saveState();
+      }
     }
 
-    function renderWallet() {
-      document.getElementById('coins').textContent = coins;
+    function getMaxTickets() {
+      return 5 + state.upgrades.capacity * 2;
     }
 
-    function addCoins(amount) {
-      coins += amount;
-      saveCoins();
-      renderWallet();
+    // ---------- Прокачка ----------
+    // Цена следующего уровня
+    function upgradeCost(kind, level) {
+      const base = { luck: 100, multiplier: 200, capacity: 300 }[kind];
+      return Math.floor(base * Math.pow(2, level));
     }
 
-    // ---------- Генератор призов ----------
-    // Таблица шансов: сумма весов = 100
-    const PRIZES = [
+    const UPGRADE_DEFS = [
+      {
+        key: 'luck',
+        name: '🍀 Удача',
+        desc: (lvl) => `Шанс выигрыша: +${lvl * 5}%`,
+      },
+      {
+        key: 'multiplier',
+        name: '✨ Множитель',
+        desc: (lvl) => `Выигрыш ×${(1 + lvl * 0.2).toFixed(1)}`,
+      },
+      {
+        key: 'capacity',
+        name: '🎟️ Ёмкость билетов',
+        desc: (lvl) => `Макс. билетов: ${5 + lvl * 2}`,
+      },
+    ];
+
+    // ---------- Генератор призов (с учётом удачи) ----------
+    const BASE_PRIZES = [
       { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
       { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
       { weight: 20, amount: 50,  label: '50',     emoji: '🪙' },
@@ -133,13 +244,25 @@
     ];
 
     function rollPrize() {
-      const totalWeight = PRIZES.reduce((s, p) => s + p.weight, 0);
+      // Удача: часть веса «пусто» перераспределяется в пользу призов
+      const luck = state.upgrades.luck; // 0..10
+      const luckFactor = luck * 0.05;   // 0..0.5
+      const prizes = BASE_PRIZES.map((p) => ({ ...p }));
+      // Уменьшаем вес пусто
+      prizes[0].weight = Math.max(5, prizes[0].weight * (1 - luckFactor));
+      const totalWeight = prizes.reduce((s, p) => s + p.weight, 0);
       let r = Math.random() * totalWeight;
-      for (const p of PRIZES) {
+      for (const p of prizes) {
         r -= p.weight;
         if (r <= 0) return p;
       }
-      return PRIZES[0];
+      return prizes[0];
+    }
+
+    function applyMultiplier(amount) {
+      const lvl = state.upgrades.multiplier;
+      const mult = 1 + lvl * 0.2;
+      return Math.round(amount * mult);
     }
 
     // ---------- Scratch ----------
@@ -149,6 +272,7 @@
     const prizeEl = document.getElementById('prize');
     const resultEl = document.getElementById('result');
     const resultTextEl = document.getElementById('resultText');
+    const newTicketBtn = document.getElementById('newTicket');
 
     let revealed = false;
     let isDrawing = false;
@@ -204,8 +328,11 @@
 
     function showResult(prize) {
       if (prize.amount > 0) {
-        addCoins(prize.amount);
-        resultTextEl.textContent = `🎉 Выигрыш: ${prize.label} монет!`;
+        const finalAmount = applyMultiplier(prize.amount);
+        state.coins += finalAmount;
+        saveState();
+        renderWallet();
+        resultTextEl.textContent = `🎉 Выигрыш: ${finalAmount} монет!`;
         resultTextEl.classList.remove('empty');
       } else {
         resultTextEl.textContent = 'Пусто. Попробуй ещё!';
@@ -215,11 +342,25 @@
     }
 
     function newTicket() {
+      regenTickets();
+      renderWallet();
+      if (state.tickets <= 0) {
+        haptic('error');
+        resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
+        resultTextEl.classList.add('empty');
+        resultEl.classList.add('show');
+        newTicketBtn.style.display = 'none';
+        return;
+      }
+
+      state.tickets -= 1;
+      saveState();
+      renderWallet();
       haptic('medium');
+
       revealed = false;
       currentPrize = rollPrize();
 
-      // Надпись под маской (видна, когда сотрёшь)
       if (currentPrize.amount > 0) {
         prizeEl.textContent = `${currentPrize.emoji} ${currentPrize.label}`;
         prizeEl.classList.remove('empty');
@@ -262,11 +403,80 @@
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointerleave', stop);
 
-    document.getElementById('newTicket').addEventListener('click', newTicket);
+    // ---------- Рендер ----------
+    function renderWallet() {
+      document.getElementById('coins').textContent = state.coins;
+      document.getElementById('tickets').textContent = state.tickets;
+      newTicketBtn.style.display = state.tickets > 0 ? 'inline-block' : 'none';
+    }
+
+    // ---------- Магазин ----------
+    const modal = document.getElementById('modal');
+    const upgradesEl = document.getElementById('upgrades');
+
+    function renderShop() {
+      upgradesEl.innerHTML = '';
+      for (const def of UPGRADE_DEFS) {
+        const lvl = state.upgrades[def.key];
+        const cost = upgradeCost(def.key, lvl);
+        const maxed = lvl >= MAX_UPGRADE_LEVEL;
+
+        const el = document.createElement('div');
+        el.className = 'upgrade';
+        el.innerHTML = `
+          <div class="upgrade-info">
+            <div class="upgrade-name">${def.name}</div>
+            <div class="upgrade-desc">${def.desc(lvl)}</div>
+            <div class="upgrade-level">Ур. ${lvl}/${MAX_UPGRADE_LEVEL}</div>
+          </div>
+          <button class="upgrade-btn" ${maxed || state.coins < cost ? 'disabled' : ''}>
+            ${maxed ? 'MAX' : `🪙 ${cost}`}
+          </button>
+        `;
+        el.querySelector('button').addEventListener('click', () => {
+          if (maxed || state.coins < cost) return;
+          state.coins -= cost;
+          state.upgrades[def.key] += 1;
+          if (def.key === 'capacity') {
+            // при апгрейде ёмкости сразу даём билеты
+            state.tickets = Math.min(getMaxTickets(), state.tickets + 2);
+          }
+          saveState();
+          renderWallet();
+          haptic('success');
+          renderShop();
+        });
+        upgradesEl.appendChild(el);
+      }
+    }
+
+    document.getElementById('shopBtn').addEventListener('click', () => {
+      haptic('light');
+      renderShop();
+      modal.classList.add('show');
+    });
+
+    document.getElementById('closeShop').addEventListener('click', () => {
+      modal.classList.remove('show');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('show');
+    });
 
     // ---------- Старт ----------
+    regenTickets();
     renderWallet();
     newTicket();
+
+    // Таймер восстановления билетов (каждые 5 сек)
+    setInterval(() => {
+      const before = state.tickets;
+      regenTickets();
+      if (state.tickets !== before) {
+        renderWallet();
+      }
+    }, 5000);
   </script>
 </body>
 </html>
