@@ -9,7 +9,8 @@
     * { box-sizing: border-box; }
     html, body {
       height: 100%; margin: 0;
-      background: #0f0a1e; color: #fff;
+      background: radial-gradient(circle at 50% 0%, #2a1a5e 0%, #0f0a1e 60%);
+      color: #fff;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       overscroll-behavior: none;
       user-select: none;
@@ -19,7 +20,7 @@
       min-height: 100%;
       display: flex; flex-direction: column;
       align-items: center;
-      padding: 80px 24px 90px; gap: 20px;
+      padding: 84px 20px 96px; gap: 18px;
     }
     #topbar {
       position: fixed; top: 12px; left: 12px; right: 12px;
@@ -27,22 +28,37 @@
       z-index: 10;
     }
     .pill {
-      background: #1a1230; border: 1px solid #8b5cf6;
+      background: rgba(26,18,48,0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(139,92,246,0.5);
       padding: 8px 16px; border-radius: 999px;
       font-size: 16px; font-weight: bold; color: #ffd700;
       display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.25);
     }
-    .pill.tickets { color: #60a5fa; border-color: #3b82f6; }
-    h1 { color: #ffd700; font-size: 26px; margin: 0; }
+    .pill.tickets { color: #60a5fa; border-color: rgba(59,130,246,0.5); }
+    h1 {
+      color: #ffd700; font-size: 28px; margin: 0;
+      text-shadow: 0 0 20px rgba(255,215,0,0.5);
+      letter-spacing: 1px;
+    }
+
+    /* Карточка билета */
     .card {
-      position: relative; border-radius: 16px; overflow: hidden;
+      position: relative; border-radius: 20px; overflow: hidden;
       width: 320px; height: 180px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+      transition: box-shadow 0.3s;
     }
+    .card.bronze { box-shadow: 0 8px 40px rgba(205,127,50,0.4); }
+    .card.silver { box-shadow: 0 8px 40px rgba(192,192,192,0.5); }
+    .card.gold   { box-shadow: 0 8px 40px rgba(255,215,0,0.6); }
     .prize {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      font-size: 30px; font-weight: bold;
-      background: #1a1230; color: #ffd700;
+      font-size: 32px; font-weight: bold;
+      background: linear-gradient(135deg, #1a1230, #2a1f4a);
+      color: #ffd700;
       text-align: center; padding: 8px;
     }
     .prize.empty { color: #6b7280; font-size: 22px; }
@@ -52,60 +68,108 @@
       cursor: pointer;
     }
     #result { text-align: center; display: none; }
-    #result.show { display: block; }
-    #result p { color: #ffd700; font-size: 18px; font-weight: bold; margin: 0 0 12px; }
+    #result.show { display: block; animation: pop 0.3s ease; }
+    @keyframes pop {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    #result p { color: #ffd700; font-size: 20px; font-weight: bold; margin: 0 0 12px; }
     #result p.empty { color: #9ca3af; }
+
     .btn {
-      background: #8b5cf6; color: #fff; border: 0;
-      padding: 12px 24px; border-radius: 12px;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      color: #fff; border: 0;
+      padding: 14px 28px; border-radius: 14px;
       font-size: 16px; font-weight: bold; cursor: pointer;
+      box-shadow: 0 4px 20px rgba(139,92,246,0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
     }
     .btn:active { transform: scale(0.95); }
-    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn.gold { background: #ffd700; color: #0f0a1e; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .btn.gold {
+      background: linear-gradient(135deg, #ffd700, #f59e0b);
+      color: #0f0a1e;
+      box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+    }
 
+    /* Выбор типа билета */
+    #ticketPicker {
+      display: flex; gap: 10px; width: 100%; max-width: 360px;
+      justify-content: center;
+    }
+    .ticket-option {
+      flex: 1;
+      background: rgba(26,18,48,0.9);
+      border: 2px solid transparent;
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .ticket-option .t-icon { font-size: 26px; display: block; margin-bottom: 2px; }
+    .ticket-option .t-name { font-size: 11px; font-weight: bold; color: #9ca3af; }
+    .ticket-option .t-cost { font-size: 12px; font-weight: bold; color: #ffd700; margin-top: 4px; }
+    .ticket-option.selected { transform: translateY(-3px); }
+    .ticket-option.selected.bronze { border-color: #cd7f32; box-shadow: 0 6px 20px rgba(205,127,50,0.5); }
+    .ticket-option.selected.silver { border-color: #c0c0c0; box-shadow: 0 6px 20px rgba(192,192,192,0.5); }
+    .ticket-option.selected.gold   { border-color: #ffd700; box-shadow: 0 6px 20px rgba(255,215,0,0.6); }
+    .ticket-option.locked { opacity: 0.5; }
+    .ticket-option.selected .t-name { color: #fff; }
+
+    /* Нижняя навигация */
     #nav {
       position: fixed; bottom: 0; left: 0; right: 0;
-      background: #1a1230;
+      background: rgba(26,18,48,0.95);
+      backdrop-filter: blur(10px);
       display: flex;
-      border-top: 1px solid #2a1f4a;
+      border-top: 1px solid rgba(139,92,246,0.3);
       z-index: 10;
     }
     .nav-btn {
       flex: 1; background: transparent; border: 0;
-      color: #9ca3af; padding: 14px 0;
-      font-size: 13px; font-weight: bold; cursor: pointer;
+      color: #6b7280; padding: 12px 0;
+      font-size: 12px; font-weight: bold; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: color 0.2s;
     }
     .nav-btn.active { color: #ffd700; }
     .nav-btn .icon { font-size: 22px; }
 
+    /* Модалка */
     #modal {
       position: fixed; inset: 0;
-      background: rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(4px);
       display: none; align-items: flex-end; justify-content: center;
       z-index: 100;
     }
-    #modal.show { display: flex; }
+    #modal.show { display: flex; animation: fadeIn 0.2s; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     .sheet {
       background: #1a1230;
       width: 100%; max-width: 480px;
-      border-radius: 20px 20px 0 0;
+      border-radius: 24px 24px 0 0;
       padding: 20px;
       max-height: 80vh; overflow-y: auto;
+      animation: slideUp 0.25s ease;
     }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .sheet h2 { color: #ffd700; margin: 0 0 16px; text-align: center; }
     .upgrade {
       display: flex; justify-content: space-between; align-items: center;
       background: #0f0a1e; border-radius: 12px;
       padding: 12px 16px; margin-bottom: 10px;
+      border: 1px solid rgba(139,92,246,0.2);
     }
     .upgrade-info { flex: 1; }
     .upgrade-name { font-weight: bold; font-size: 15px; }
     .upgrade-desc { font-size: 12px; color: #9ca3af; margin-top: 2px; }
     .upgrade-level { font-size: 12px; color: #8b5cf6; margin-top: 4px; }
     .upgrade-btn {
-      background: #8b5cf6; color: #fff; border: 0;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      color: #fff; border: 0;
       padding: 8px 14px; border-radius: 8px;
       font-size: 13px; font-weight: bold; cursor: pointer;
       white-space: nowrap;
@@ -125,6 +189,7 @@
       background: #1a1230; border-radius: 12px;
       padding: 14px 16px;
       display: flex; align-items: center; gap: 12px;
+      border: 1px solid rgba(139,92,246,0.2);
     }
     .quest-info { flex: 1; }
     .quest-title { font-weight: bold; font-size: 15px; }
@@ -133,10 +198,10 @@
       height: 6px; background: #0f0a1e; border-radius: 999px;
       margin-top: 6px; overflow: hidden;
     }
-    .quest-bar-fill { height: 100%; background: #8b5cf6; transition: width 0.3s; }
+    .quest-bar-fill { height: 100%; background: linear-gradient(90deg, #8b5cf6, #ffd700); transition: width 0.3s; }
     .quest-reward { font-size: 13px; color: #ffd700; font-weight: bold; white-space: nowrap; }
     .quest-btn {
-      background: #ffd700; color: #0f0a1e; border: 0;
+      background: linear-gradient(135deg, #ffd700, #f59e0b); color: #0f0a1e; border: 0;
       padding: 8px 12px; border-radius: 8px;
       font-size: 13px; font-weight: bold; cursor: pointer;
     }
@@ -147,6 +212,7 @@
       border-radius: 20px; padding: 24px;
       width: 100%; text-align: center;
       color: #0f0a1e;
+      box-shadow: 0 8px 30px rgba(139,92,246,0.4);
     }
     .bonus-card h2 { color: #0f0a1e; margin: 0 0 8px; font-size: 22px; }
     .bonus-streak { font-size: 48px; font-weight: bold; margin: 8px 0; }
@@ -163,6 +229,7 @@
       width: 100%;
       background: #1a1230; border-radius: 12px; padding: 16px;
       display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      border: 1px solid rgba(139,92,246,0.2);
     }
     .stat { text-align: center; }
     .stat-value { font-size: 22px; font-weight: bold; color: #ffd700; }
@@ -172,21 +239,14 @@
       display: flex; align-items: center; gap: 12px;
       background: #1a1230; border-radius: 12px;
       padding: 12px 16px;
+      border: 1px solid rgba(139,92,246,0.2);
     }
-    .lb-row.me { border: 2px solid #ffd700; background: #2a1f4a; }
-    .lb-rank {
-      font-size: 18px; font-weight: bold;
-      width: 32px; text-align: center;
-      color: #9ca3af;
-    }
+    .lb-row.me { border: 2px solid #ffd700; background: #2a1f4a; box-shadow: 0 4px 20px rgba(255,215,0,0.3); }
+    .lb-rank { font-size: 18px; font-weight: bold; width: 32px; text-align: center; color: #9ca3af; }
     .lb-rank.top1 { color: #ffd700; }
     .lb-rank.top2 { color: #c0c0c0; }
     .lb-rank.top3 { color: #cd7f32; }
-    .lb-name {
-      flex: 1;
-      font-weight: bold; font-size: 15px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
+    .lb-name { flex: 1; font-weight: bold; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-name .you { font-size: 11px; color: #ffd700; margin-left: 6px; }
     .lb-coins { font-size: 15px; font-weight: bold; color: #ffd700; white-space: nowrap; }
   </style>
@@ -200,14 +260,35 @@
   <div id="app">
     <div class="tab-content active" id="tab-game">
       <h1>Scratch King</h1>
-      <div class="card">
+
+      <div id="ticketPicker">
+        <div class="ticket-option selected bronze" data-type="bronze">
+          <span class="t-icon">🥉</span>
+          <div class="t-name">Бронза</div>
+          <div class="t-cost">Бесплатно</div>
+        </div>
+        <div class="ticket-option silver" data-type="silver">
+          <span class="t-icon">🥈</span>
+          <div class="t-name">Серебро</div>
+          <div class="t-cost">🪙 50</div>
+        </div>
+        <div class="ticket-option gold" data-type="gold">
+          <span class="t-icon">🥇</span>
+          <div class="t-name">Золото</div>
+          <div class="t-cost">🪙 200</div>
+        </div>
+      </div>
+
+      <div class="card bronze" id="card">
         <div class="prize" id="prize">—</div>
         <canvas id="mask" width="320" height="180"></canvas>
       </div>
+
       <div id="result">
         <p id="resultText"></p>
         <button id="newTicket" class="btn">Новый билет 🎟️</button>
       </div>
+
       <button id="shopBtn" class="btn gold">🛒 Магазин</button>
     </div>
 
@@ -227,22 +308,10 @@
 
       <h2 style="color:#ffd700; margin-top: 8px;">📊 Статистика</h2>
       <div class="stats">
-        <div class="stat">
-          <div class="stat-value" id="statTickets">0</div>
-          <div class="stat-label">Билетов стёрто</div>
-        </div>
-        <div class="stat">
-          <div class="stat-value" id="statWon">0</div>
-          <div class="stat-label">Всего выиграно</div>
-        </div>
-        <div class="stat">
-          <div class="stat-value" id="statBest">0</div>
-          <div class="stat-label">Лучший выигрыш</div>
-        </div>
-        <div class="stat">
-          <div class="stat-value" id="statDays">0</div>
-          <div class="stat-label">Дней подряд</div>
-        </div>
+        <div class="stat"><div class="stat-value" id="statTickets">0</div><div class="stat-label">Билетов стёрто</div></div>
+        <div class="stat"><div class="stat-value" id="statWon">0</div><div class="stat-label">Всего выиграно</div></div>
+        <div class="stat"><div class="stat-value" id="statBest">0</div><div class="stat-label">Лучший выигрыш</div></div>
+        <div class="stat"><div class="stat-value" id="statDays">0</div><div class="stat-label">Дней подряд</div></div>
       </div>
     </div>
 
@@ -253,18 +322,10 @@
   </div>
 
   <div id="nav">
-    <button class="nav-btn active" data-tab="game">
-      <span class="icon">🎰</span> Игра
-    </button>
-    <button class="nav-btn" data-tab="quests">
-      <span class="icon">📋</span> Квесты
-    </button>
-    <button class="nav-btn" data-tab="bonus">
-      <span class="icon">🎁</span> Бонус
-    </button>
-    <button class="nav-btn" data-tab="leaderboard">
-      <span class="icon">🏆</span> Топ
-    </button>
+    <button class="nav-btn active" data-tab="game"><span class="icon">🎰</span> Игра</button>
+    <button class="nav-btn" data-tab="quests"><span class="icon">📋</span> Квесты</button>
+    <button class="nav-btn" data-tab="bonus"><span class="icon">🎁</span> Бонус</button>
+    <button class="nav-btn" data-tab="leaderboard"><span class="icon">🏆</span> Топ</button>
   </div>
 
   <div id="modal">
@@ -289,7 +350,7 @@
     }
 
     // ---------- Состояние ----------
-    const SAVE_KEY = 'scratchking_v2';
+    const SAVE_KEY = 'scratchking_v3';
     const TICKET_REGEN_MS = 30 * 1000;
     const MAX_UPGRADE_LEVEL = 10;
 
@@ -306,10 +367,10 @@
       bonusStreak: 0,
       quests: {},
       questsDay: null,
+      selectedTicket: 'bronze',
     };
 
     function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
-
     function loadState() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -323,7 +384,6 @@
         };
       } catch { return clone(DEFAULT_STATE); }
     }
-
     let state = loadState();
     function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
 
@@ -338,7 +398,48 @@
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     }
 
-    // ---------- Билеты ----------
+    // ---------- Типы билетов ----------
+    const TICKET_TYPES = {
+      bronze: {
+        name: 'Бронза', emoji: '🥉', cost: 0,
+        multiplier: 1,
+        prizes: [
+          { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
+          { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
+          { weight: 20, amount: 50,  label: '50',     emoji: '🪙' },
+          { weight: 10, amount: 100, label: '100',    emoji: '🪙' },
+          { weight: 4,  amount: 500, label: '500',    emoji: '💰' },
+          { weight: 1,  amount: 2000,label: 'ДЖЕКПОТ',emoji: '🏆' },
+        ],
+      },
+      silver: {
+        name: 'Серебро', emoji: '🥈', cost: 50,
+        multiplier: 2,
+        prizes: [
+          { weight: 30, amount: 0,    label: 'Пусто',  emoji: '😢' },
+          { weight: 30, amount: 50,   label: '50',     emoji: '🪙' },
+          { weight: 20, amount: 100,  label: '100',    emoji: '🪙' },
+          { weight: 12, amount: 300,  label: '300',    emoji: '🪙' },
+          { weight: 6,  amount: 1000, label: '1000',   emoji: '💰' },
+          { weight: 2,  amount: 5000, label: 'ДЖЕКПОТ',emoji: '🏆' },
+        ],
+      },
+      gold: {
+        name: 'Золото', emoji: '🥇', cost: 200,
+        multiplier: 4,
+        prizes: [
+          { weight: 25, amount: 0,     label: 'Пусто',  emoji: '😢' },
+          { weight: 30, amount: 100,   label: '100',    emoji: '🪙' },
+          { weight: 22, amount: 300,   label: '300',    emoji: '🪙' },
+          { weight: 14, amount: 1000,  label: '1000',   emoji: '🪙' },
+          { weight: 7,  amount: 5000,  label: '5000',   emoji: '💰' },
+          { weight: 2,  amount: 20000, label: 'ДЖЕКПОТ',emoji: '🏆' },
+        ],
+      },
+    };
+    const TICKET_ORDER = ['bronze', 'silver', 'gold'];
+
+    // ---------- Билеты (регенерация бесплатных) ----------
     function regenTickets() {
       const now = Date.now();
       const elapsed = now - state.lastRegen;
@@ -364,26 +465,21 @@
       { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
     ];
 
-    // ---------- Призы ----------
-    const BASE_PRIZES = [
-      { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
-      { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
-      { weight: 20, amount: 50,  label: '50',     emoji: '🪙' },
-      { weight: 10, amount: 100, label: '100',    emoji: '🪙' },
-      { weight: 4,  amount: 500, label: '500',    emoji: '💰' },
-      { weight: 1,  amount: 2000,label: 'ДЖЕКПОТ',emoji: '🏆' },
-    ];
-    function rollPrize() {
+    // ---------- Призы с учётом типа билета и удачи ----------
+    function rollPrize(ticketType) {
+      const cfg = TICKET_TYPES[ticketType];
       const luckFactor = state.upgrades.luck * 0.05;
-      const prizes = BASE_PRIZES.map(p => ({ ...p }));
+      const prizes = cfg.prizes.map(p => ({ ...p }));
       prizes[0].weight = Math.max(5, prizes[0].weight * (1 - luckFactor));
       const total = prizes.reduce((s, p) => s + p.weight, 0);
       let r = Math.random() * total;
       for (const p of prizes) { r -= p.weight; if (r <= 0) return p; }
       return prizes[0];
     }
-    function applyMultiplier(amount) {
-      return Math.round(amount * (1 + state.upgrades.multiplier * 0.2));
+    function applyMultiplier(amount, ticketType) {
+      const ticketMult = TICKET_TYPES[ticketType].multiplier;
+      const upgradeMult = 1 + state.upgrades.multiplier * 0.2;
+      return Math.round(amount * ticketMult * upgradeMult);
     }
 
     // ---------- Scratch ----------
@@ -394,14 +490,22 @@
     const resultEl = document.getElementById('result');
     const resultTextEl = document.getElementById('resultText');
     const newTicketBtn = document.getElementById('newTicket');
+    const cardEl = document.getElementById('card');
     let revealed = false, isDrawing = false, lastPoint = null, currentPrize = null;
+    let currentTicketType = state.selectedTicket || 'bronze';
 
-    function drawMask() {
+    function drawMask(ticketType) {
       ctx.globalCompositeOperation = 'source-over';
       const grad = ctx.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, '#9ca3af'); grad.addColorStop(0.5, '#d1d5db'); grad.addColorStop(1, '#6b7280');
+      if (ticketType === 'gold') {
+        grad.addColorStop(0, '#b8860b'); grad.addColorStop(0.5, '#ffd700'); grad.addColorStop(1, '#8b6914');
+      } else if (ticketType === 'silver') {
+        grad.addColorStop(0, '#808080'); grad.addColorStop(0.5, '#e0e0e0'); grad.addColorStop(1, '#606060');
+      } else {
+        grad.addColorStop(0, '#8b5a2b'); grad.addColorStop(0.5, '#cd7f32'); grad.addColorStop(1, '#6b4423');
+      }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
       ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('СОТРИ 👆', W / 2, H / 2);
       ctx.globalCompositeOperation = 'destination-out';
@@ -427,7 +531,7 @@
     function showResult(prize) {
       state.totalTickets += 1;
       if (prize.amount > 0) {
-        const finalAmount = applyMultiplier(prize.amount);
+        const finalAmount = applyMultiplier(prize.amount, currentTicketType);
         state.coins += finalAmount;
         state.totalWon += finalAmount;
         state.bestWin = Math.max(state.bestWin, finalAmount);
@@ -447,19 +551,49 @@
       renderStats();
       resultEl.classList.add('show');
     }
+
+    function canAffordTicket(type) {
+      if (type === 'bronze') return true;
+      return state.coins >= TICKET_TYPES[type].cost;
+    }
+
     function newTicket() {
-      regenTickets(); renderWallet();
-      if (state.tickets <= 0) {
-        haptic('error');
-        resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
-        resultTextEl.classList.add('empty');
-        resultEl.classList.add('show');
-        newTicketBtn.style.display = 'none';
-        return;
+      regenTickets();
+      renderWallet();
+
+      // Проверяем, можно ли купить выбранный тип
+      const type = state.selectedTicket || 'bronze';
+      if (type !== 'bronze') {
+        const cost = TICKET_TYPES[type].cost;
+        if (state.coins < cost) {
+          haptic('error');
+          resultTextEl.textContent = `❌ Не хватает монет на ${TICKET_TYPES[type].name.toLowerCase()} билет!`;
+          resultTextEl.classList.add('empty');
+          resultEl.classList.add('show');
+          newTicketBtn.style.display = 'none';
+          return;
+        }
+        state.coins -= cost;
+      } else {
+        // Бесплатный билет — тратим из запаса
+        if (state.tickets <= 0) {
+          haptic('error');
+          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
+          resultTextEl.classList.add('empty');
+          resultEl.classList.add('show');
+          newTicketBtn.style.display = 'none';
+          return;
+        }
+        state.tickets -= 1;
       }
-      state.tickets -= 1; saveState(); renderWallet(); haptic('medium');
+
+      saveState(); renderWallet(); haptic('medium');
       revealed = false;
-      currentPrize = rollPrize();
+      currentTicketType = type;
+      currentPrize = rollPrize(type);
+
+      // Обновляем карточку
+      cardEl.className = 'card ' + type;
       if (currentPrize.amount > 0) {
         prizeEl.textContent = `${currentPrize.emoji} ${currentPrize.label}`;
         prizeEl.classList.remove('empty');
@@ -467,7 +601,7 @@
         prizeEl.textContent = '😢 Пусто';
         prizeEl.classList.add('empty');
       }
-      drawMask();
+      drawMask(type);
       resultEl.classList.remove('show');
     }
 
@@ -496,7 +630,7 @@
     function renderWallet() {
       document.getElementById('coins').textContent = state.coins;
       document.getElementById('tickets').textContent = state.tickets;
-      newTicketBtn.style.display = state.tickets > 0 ? 'inline-block' : 'none';
+      newTicketBtn.style.display = 'inline-block';
     }
     function renderStats() {
       document.getElementById('statTickets').textContent = state.totalTickets;
@@ -504,6 +638,31 @@
       document.getElementById('statBest').textContent = state.bestWin;
       document.getElementById('statDays').textContent = state.bonusStreak;
     }
+
+    // ---------- Выбор типа билета ----------
+    const ticketOptions = document.querySelectorAll('.ticket-option');
+    function updateTicketPicker() {
+      ticketOptions.forEach(opt => {
+        const type = opt.dataset.type;
+        opt.classList.toggle('selected', type === state.selectedTicket);
+        // Блокируем, если не хватает монет
+        const affordable = canAffordTicket(type);
+        opt.classList.toggle('locked', !affordable);
+      });
+    }
+    ticketOptions.forEach(opt => {
+      opt.addEventListener('click', () => {
+        const type = opt.dataset.type;
+        if (!canAffordTicket(type)) {
+          haptic('error');
+          return;
+        }
+        state.selectedTicket = type;
+        saveState();
+        updateTicketPicker();
+        haptic('light');
+      });
+    });
 
     // ---------- Магазин ----------
     const modal = document.getElementById('modal');
@@ -530,7 +689,7 @@
           if (maxed || state.coins < cost) return;
           state.coins -= cost; state.upgrades[def.key] += 1;
           if (def.key === 'capacity') state.tickets = Math.min(getMaxTickets(), state.tickets + 2);
-          saveState(); renderWallet(); haptic('success'); renderShop();
+          saveState(); renderWallet(); updateTicketPicker(); haptic('success'); renderShop();
         });
         upgradesEl.appendChild(el);
       }
@@ -568,7 +727,7 @@
       state.bonusStreak = newStreak;
       state.lastBonusDate = today;
       state.coins += reward;
-      saveState(); renderWallet(); renderBonus(); renderStats();
+      saveState(); renderWallet(); renderBonus(); renderStats(); updateTicketPicker();
       haptic('success');
     });
 
@@ -622,7 +781,7 @@
           q.claimed = true;
           if (def.rewardType === 'coins') state.coins += def.reward;
           else state.tickets = Math.min(getMaxTickets(), state.tickets + def.reward);
-          saveState(); renderWallet(); renderQuests();
+          saveState(); renderWallet(); renderQuests(); updateTicketPicker();
           haptic('success');
         });
         container.appendChild(el);
@@ -665,10 +824,7 @@
         const rankClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
         el.innerHTML = `
           <div class="lb-rank ${rankClass}">${rank}</div>
-          <div class="lb-name">
-            ${escapeHtml(p.name)}
-            ${p.isMe ? '<span class="you">ВЫ</span>' : ''}
-          </div>
+          <div class="lb-name">${escapeHtml(p.name)}${p.isMe ? '<span class="you">ВЫ</span>' : ''}</div>
           <div class="lb-coins">🪙 ${p.coins.toLocaleString('ru-RU')}</div>
         `;
         container.appendChild(el);
@@ -699,6 +855,7 @@
     renderWallet();
     renderStats();
     renderLeaderboard();
+    updateTicketPicker();
     newTicket();
 
     setInterval(() => {
