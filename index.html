@@ -43,7 +43,6 @@
       letter-spacing: 1px;
     }
 
-    /* Карточка билета */
     .card {
       position: relative; border-radius: 20px; overflow: hidden;
       width: 320px; height: 180px;
@@ -92,7 +91,6 @@
       box-shadow: 0 4px 20px rgba(255,215,0,0.4);
     }
 
-    /* Выбор типа билета */
     #ticketPicker {
       display: flex; gap: 10px; width: 100%; max-width: 360px;
       justify-content: center;
@@ -118,7 +116,6 @@
     .ticket-option.locked { opacity: 0.5; }
     .ticket-option.selected .t-name { color: #fff; }
 
-    /* Нижняя навигация */
     #nav {
       position: fixed; bottom: 0; left: 0; right: 0;
       background: rgba(26,18,48,0.95);
@@ -137,7 +134,6 @@
     .nav-btn.active { color: #ffd700; }
     .nav-btn .icon { font-size: 22px; }
 
-    /* Модалка */
     #modal {
       position: fixed; inset: 0;
       background: rgba(0,0,0,0.75);
@@ -465,7 +461,7 @@
       { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
     ];
 
-    // ---------- Призы с учётом типа билета и удачи ----------
+    // ---------- Призы ----------
     function rollPrize(ticketType) {
       const cfg = TICKET_TYPES[ticketType];
       const luckFactor = state.upgrades.luck * 0.05;
@@ -557,42 +553,72 @@
       return state.coins >= TICKET_TYPES[type].cost;
     }
 
+    // Обновляет видимость/текст кнопки "Новый билет" и сообщение о нехватке
+    function updateNewTicketButton() {
+      const type = state.selectedTicket || 'bronze';
+      if (type === 'bronze') {
+        if (state.tickets > 0) {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = 'Новый билет 🎟️';
+        } else {
+          // Билеты кончились — кнопка активна, но покажет сообщение
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          const nextIn = Math.ceil((TICKET_REGEN_MS - (Date.now() - state.lastRegen)) / 1000);
+          newTicketBtn.textContent = `⏳ Ждать ${Math.max(0, nextIn)}с`;
+        }
+      } else {
+        const cost = TICKET_TYPES[type].cost;
+        if (state.coins >= cost) {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = `Купить ${TICKET_TYPES[type].emoji} за 🪙 ${cost}`;
+        } else {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = `Не хватает 🪙 ${cost - state.coins}`;
+        }
+      }
+    }
+
     function newTicket() {
       regenTickets();
       renderWallet();
+      updateNewTicketButton();
 
-      // Проверяем, можно ли купить выбранный тип
       const type = state.selectedTicket || 'bronze';
-      if (type !== 'bronze') {
+
+      // Проверка ресурсов
+      if (type === 'bronze') {
+        if (state.tickets <= 0) {
+          haptic('error');
+          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
+          resultTextEl.classList.add('empty');
+          resultEl.classList.add('show');
+          // НЕ скрываем кнопку — она покажет таймер
+          return;
+        }
+        state.tickets -= 1;
+      } else {
         const cost = TICKET_TYPES[type].cost;
         if (state.coins < cost) {
           haptic('error');
           resultTextEl.textContent = `❌ Не хватает монет на ${TICKET_TYPES[type].name.toLowerCase()} билет!`;
           resultTextEl.classList.add('empty');
           resultEl.classList.add('show');
-          newTicketBtn.style.display = 'none';
           return;
         }
         state.coins -= cost;
-      } else {
-        // Бесплатный билет — тратим из запаса
-        if (state.tickets <= 0) {
-          haptic('error');
-          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
-          resultTextEl.classList.add('empty');
-          resultEl.classList.add('show');
-          newTicketBtn.style.display = 'none';
-          return;
-        }
-        state.tickets -= 1;
       }
 
-      saveState(); renderWallet(); haptic('medium');
+      saveState();
+      renderWallet();
+      haptic('medium');
       revealed = false;
       currentTicketType = type;
       currentPrize = rollPrize(type);
 
-      // Обновляем карточку
       cardEl.className = 'card ' + type;
       if (currentPrize.amount > 0) {
         prizeEl.textContent = `${currentPrize.emoji} ${currentPrize.label}`;
@@ -603,6 +629,7 @@
       }
       drawMask(type);
       resultEl.classList.remove('show');
+      updateNewTicketButton();
     }
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -630,7 +657,6 @@
     function renderWallet() {
       document.getElementById('coins').textContent = state.coins;
       document.getElementById('tickets').textContent = state.tickets;
-      newTicketBtn.style.display = 'inline-block';
     }
     function renderStats() {
       document.getElementById('statTickets').textContent = state.totalTickets;
@@ -645,7 +671,6 @@
       ticketOptions.forEach(opt => {
         const type = opt.dataset.type;
         opt.classList.toggle('selected', type === state.selectedTicket);
-        // Блокируем, если не хватает монет
         const affordable = canAffordTicket(type);
         opt.classList.toggle('locked', !affordable);
       });
@@ -660,6 +685,7 @@
         state.selectedTicket = type;
         saveState();
         updateTicketPicker();
+        updateNewTicketButton();
         haptic('light');
       });
     });
@@ -689,7 +715,7 @@
           if (maxed || state.coins < cost) return;
           state.coins -= cost; state.upgrades[def.key] += 1;
           if (def.key === 'capacity') state.tickets = Math.min(getMaxTickets(), state.tickets + 2);
-          saveState(); renderWallet(); updateTicketPicker(); haptic('success'); renderShop();
+          saveState(); renderWallet(); updateTicketPicker(); updateNewTicketButton(); haptic('success'); renderShop();
         });
         upgradesEl.appendChild(el);
       }
@@ -727,7 +753,7 @@
       state.bonusStreak = newStreak;
       state.lastBonusDate = today;
       state.coins += reward;
-      saveState(); renderWallet(); renderBonus(); renderStats(); updateTicketPicker();
+      saveState(); renderWallet(); renderBonus(); renderStats(); updateTicketPicker(); updateNewTicketButton();
       haptic('success');
     });
 
@@ -781,7 +807,7 @@
           q.claimed = true;
           if (def.rewardType === 'coins') state.coins += def.reward;
           else state.tickets = Math.min(getMaxTickets(), state.tickets + def.reward);
-          saveState(); renderWallet(); renderQuests(); updateTicketPicker();
+          saveState(); renderWallet(); renderQuests(); updateTicketPicker(); updateNewTicketButton();
           haptic('success');
         });
         container.appendChild(el);
@@ -856,13 +882,18 @@
     renderStats();
     renderLeaderboard();
     updateTicketPicker();
+    updateNewTicketButton();
     newTicket();
 
+    // Таймер обновления билетов и кнопки
     setInterval(() => {
       const before = state.tickets;
       regenTickets();
       if (state.tickets !== before) renderWallet();
-    }, 5000);
+      updateNewTicketButton();
+      // Если билеты кончились и маска уже стёрта — дадим возможность стирать,
+      // но только когда появится билет
+    }, 1000);
   </script>
 </body>
 </html>
