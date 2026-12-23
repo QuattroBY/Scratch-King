@@ -167,6 +167,37 @@
     .stat { text-align: center; }
     .stat-value { font-size: 22px; font-weight: bold; color: #ffd700; }
     .stat-label { font-size: 11px; color: #9ca3af; margin-top: 2px; }
+
+    .lb-row {
+      display: flex; align-items: center; gap: 12px;
+      background: #1a1230; border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .lb-row.me {
+      border: 2px solid #ffd700;
+      background: #2a1f4a;
+    }
+    .lb-rank {
+      font-size: 18px; font-weight: bold;
+      width: 32px; text-align: center;
+      color: #9ca3af;
+    }
+    .lb-rank.top1 { color: #ffd700; }
+    .lb-rank.top2 { color: #c0c0c0; }
+    .lb-rank.top3 { color: #cd7f32; }
+    .lb-name {
+      flex: 1;
+      font-weight: bold; font-size: 15px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .lb-name .you {
+      font-size: 11px; color: #ffd700;
+      margin-left: 6px;
+    }
+    .lb-coins {
+      font-size: 15px; font-weight: bold; color: #ffd700;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -223,6 +254,11 @@
         </div>
       </div>
     </div>
+
+    <div class="tab-content" id="tab-leaderboard">
+      <h1>🏆 Лидерборд</h1>
+      <div id="leaderboard" style="width:100%; display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
   </div>
 
   <div id="nav">
@@ -234,6 +270,9 @@
     </button>
     <button class="nav-btn" data-tab="bonus">
       <span class="icon">🎁</span> Бонус
+    </button>
+    <button class="nav-btn" data-tab="leaderboard">
+      <span class="icon">🏆</span> Топ
     </button>
   </div>
 
@@ -278,9 +317,7 @@
       questsDay: null,
     };
 
-    function clone(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
+    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
     function loadState() {
       try {
@@ -514,9 +551,7 @@
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
 
     // ---------- Бонус ----------
-    function bonusReward(streak) {
-      return Math.min(50 + (streak - 1) * 50, 500);
-    }
+    function bonusReward(streak) { return Math.min(50 + (streak - 1) * 50, 500); }
     function renderBonus() {
       const today = todayStr();
       const canClaim = state.lastBonusDate !== today;
@@ -603,6 +638,52 @@
       }
     }
 
+    // ---------- Лидерборд ----------
+    const DEMO_PLAYERS = [
+      { name: 'Алексей', coins: 12500, best: 2000 },
+      { name: 'Мария', coins: 8700, best: 1500 },
+      { name: 'Дмитрий', coins: 5400, best: 1000 },
+      { name: 'Ольга', coins: 3200, best: 500 },
+      { name: 'Иван', coins: 1800, best: 500 },
+      { name: 'Светлана', coins: 950, best: 200 },
+      { name: 'Павел', coins: 420, best: 100 },
+    ];
+    function getPlayerName() {
+      const user = tg?.initDataUnsafe?.user;
+      if (user?.first_name) return user.first_name;
+      return 'Гость';
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard');
+      if (!container) return;
+      const me = { name: getPlayerName(), coins: state.coins, best: state.bestWin, isMe: true };
+      const all = [...DEMO_PLAYERS.map(p => ({ ...p, isMe: false })), me];
+      all.sort((a, b) => b.coins - a.coins);
+      const top = all.slice(0, 10);
+      if (!top.includes(me)) top.push(me);
+      container.innerHTML = '';
+      top.forEach((p) => {
+        const rank = all.indexOf(p) + 1;
+        const el = document.createElement('div');
+        el.className = 'lb-row' + (p.isMe ? ' me' : '');
+        const rankClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+        el.innerHTML = `
+          <div class="lb-rank ${rankClass}">${rank}</div>
+          <div class="lb-name">
+            ${escapeHtml(p.name)}
+            ${p.isMe ? '<span class="you">ВЫ</span>' : ''}
+          </div>
+          <div class="lb-coins">🪙 ${p.coins.toLocaleString('ru-RU')}</div>
+        `;
+        container.appendChild(el);
+      });
+    }
+
     // ---------- Вкладки ----------
     const navBtns = document.querySelectorAll('.nav-btn');
     navBtns.forEach(btn => {
@@ -614,10 +695,11 @@
           t.classList.toggle('active', t.id === 'tab-' + tab));
         if (tab === 'quests') renderQuests();
         if (tab === 'bonus') renderBonus();
+        if (tab === 'leaderboard') renderLeaderboard();
       });
     });
 
-    // ---------- Кнопка "Новый билет" — обработчик ----------
+    // ---------- Кнопка "Новый билет" ----------
     newTicketBtn.addEventListener('click', newTicket);
 
     // ---------- Старт ----------
@@ -625,13 +707,7 @@
     regenTickets();
     renderWallet();
     renderStats();
+    renderLeaderboard();
     newTicket();
 
-    setInterval(() => {
-      const before = state.tickets;
-      regenTickets();
-      if (state.tickets !== before) renderWallet();
-    }, 5000);
-  </script>
-</body>
-</html>
+    set
