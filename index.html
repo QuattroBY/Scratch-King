@@ -20,9 +20,16 @@
       min-height: 100%;
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
-      padding: 24px; gap: 24px;
+      padding: 24px; gap: 20px;
     }
-    h1 { color: #ffd700; font-size: 28px; margin: 0; }
+    #wallet {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: #1a1230; border: 1px solid #8b5cf6;
+      padding: 8px 20px; border-radius: 999px;
+      font-size: 18px; font-weight: bold; color: #ffd700;
+      display: flex; align-items: center; gap: 8px;
+    }
+    h1 { color: #ffd700; font-size: 26px; margin: 0; }
     .card {
       position: relative; border-radius: 16px; overflow: hidden;
       width: 320px; height: 180px;
@@ -30,19 +37,20 @@
     .prize {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      font-size: 32px; font-weight: bold;
+      font-size: 30px; font-weight: bold;
       background: #1a1230; color: #ffd700;
+      text-align: center; padding: 8px;
     }
+    .prize.empty { color: #6b7280; font-size: 22px; }
     canvas {
       position: absolute; inset: 0;
       touch-action: none;
       cursor: pointer;
     }
-    #result {
-      text-align: center; display: none;
-    }
+    #result { text-align: center; display: none; }
     #result.show { display: block; }
-    #result p { color: #ffd700; font-size: 20px; font-weight: bold; margin: 0 0 12px; }
+    #result p { color: #ffd700; font-size: 18px; font-weight: bold; margin: 0 0 12px; }
+    #result p.empty { color: #9ca3af; }
     button {
       background: #8b5cf6; color: #fff; border: 0;
       padding: 12px 24px; border-radius: 12px;
@@ -52,11 +60,13 @@
   </style>
 </head>
 <body>
+  <div id="wallet">🪙 <span id="coins">0</span></div>
+
   <div id="app">
     <h1>Scratch King</h1>
 
     <div class="card">
-      <div class="prize" id="prize">🪙 100</div>
+      <div class="prize" id="prize">—</div>
       <canvas id="mask" width="320" height="180"></canvas>
     </div>
 
@@ -67,6 +77,7 @@
   </div>
 
   <script>
+    // ---------- Telegram ----------
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
@@ -85,12 +96,64 @@
       }
     }
 
+    // ---------- Кошелёк ----------
+    const STORAGE_KEY = 'scratchking_coins';
+
+    function loadCoins() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const n = raw ? parseInt(raw, 10) : 0;
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    let coins = loadCoins();
+
+    function saveCoins() {
+      localStorage.setItem(STORAGE_KEY, String(coins));
+    }
+
+    function renderWallet() {
+      document.getElementById('coins').textContent = coins;
+    }
+
+    function addCoins(amount) {
+      coins += amount;
+      saveCoins();
+      renderWallet();
+    }
+
+    // ---------- Генератор призов ----------
+    // Таблица шансов: сумма весов = 100
+    const PRIZES = [
+      { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
+      { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
+      { weight: 20, amount: 50,  label: '50',     emoji: '🪙' },
+      { weight: 10, amount: 100, label: '100',    emoji: '🪙' },
+      { weight: 4,  amount: 500, label: '500',    emoji: '💰' },
+      { weight: 1,  amount: 2000,label: 'ДЖЕКПОТ',emoji: '🏆' },
+    ];
+
+    function rollPrize() {
+      const totalWeight = PRIZES.reduce((s, p) => s + p.weight, 0);
+      let r = Math.random() * totalWeight;
+      for (const p of PRIZES) {
+        r -= p.weight;
+        if (r <= 0) return p;
+      }
+      return PRIZES[0];
+    }
+
+    // ---------- Scratch ----------
     const canvas = document.getElementById('mask');
     const ctx = canvas.getContext('2d');
     const W = 320, H = 180;
+    const prizeEl = document.getElementById('prize');
+    const resultEl = document.getElementById('result');
+    const resultTextEl = document.getElementById('resultText');
+
     let revealed = false;
     let isDrawing = false;
     let lastPoint = null;
+    let currentPrize = null;
 
     function drawMask() {
       ctx.globalCompositeOperation = 'source-over';
@@ -134,10 +197,39 @@
       }
       if (cleared / total > 0.6) {
         revealed = true;
-        haptic('success');
-        document.getElementById('resultText').textContent = '🎉 Выигрыш: 100 монет!';
-        document.getElementById('result').classList.add('show');
+        haptic(currentPrize.amount > 0 ? 'success' : 'error');
+        showResult(currentPrize);
       }
+    }
+
+    function showResult(prize) {
+      if (prize.amount > 0) {
+        addCoins(prize.amount);
+        resultTextEl.textContent = `🎉 Выигрыш: ${prize.label} монет!`;
+        resultTextEl.classList.remove('empty');
+      } else {
+        resultTextEl.textContent = 'Пусто. Попробуй ещё!';
+        resultTextEl.classList.add('empty');
+      }
+      resultEl.classList.add('show');
+    }
+
+    function newTicket() {
+      haptic('medium');
+      revealed = false;
+      currentPrize = rollPrize();
+
+      // Надпись под маской (видна, когда сотрёшь)
+      if (currentPrize.amount > 0) {
+        prizeEl.textContent = `${currentPrize.emoji} ${currentPrize.label}`;
+        prizeEl.classList.remove('empty');
+      } else {
+        prizeEl.textContent = '😢 Пусто';
+        prizeEl.classList.add('empty');
+      }
+
+      drawMask();
+      resultEl.classList.remove('show');
     }
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -170,14 +262,11 @@
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointerleave', stop);
 
-    document.getElementById('newTicket').addEventListener('click', () => {
-      haptic('medium');
-      revealed = false;
-      drawMask();
-      document.getElementById('result').classList.remove('show');
-    });
+    document.getElementById('newTicket').addEventListener('click', newTicket);
 
-    drawMask();
+    // ---------- Старт ----------
+    renderWallet();
+    newTicket();
   </script>
 </body>
 </html>
