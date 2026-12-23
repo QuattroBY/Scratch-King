@@ -1,1 +1,183 @@
 
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scratch King</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%; margin: 0;
+      background: #0f0a1e; color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #app {
+      min-height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px; gap: 24px;
+    }
+    h1 { color: #ffd700; font-size: 28px; margin: 0; }
+    .card {
+      position: relative; border-radius: 16px; overflow: hidden;
+      width: 320px; height: 180px;
+    }
+    .prize {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; font-weight: bold;
+      background: #1a1230; color: #ffd700;
+    }
+    canvas {
+      position: absolute; inset: 0;
+      touch-action: none;
+      cursor: pointer;
+    }
+    #result {
+      text-align: center; display: none;
+    }
+    #result.show { display: block; }
+    #result p { color: #ffd700; font-size: 20px; font-weight: bold; margin: 0 0 12px; }
+    button {
+      background: #8b5cf6; color: #fff; border: 0;
+      padding: 12px 24px; border-radius: 12px;
+      font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    button:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>Scratch King</h1>
+
+    <div class="card">
+      <div class="prize" id="prize">🪙 100</div>
+      <canvas id="mask" width="320" height="180"></canvas>
+    </div>
+
+    <div id="result">
+      <p id="resultText"></p>
+      <button id="newTicket">Новый билет</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.disableVerticalSwipes?.();
+      tg.setHeaderColor?.('#0f0a1e');
+      tg.setBackgroundColor?.('#0f0a1e');
+    }
+
+    function haptic(type = 'light') {
+      if (!tg?.HapticFeedback) return;
+      if (type === 'success' || type === 'error') {
+        tg.HapticFeedback.notificationOccurred(type);
+      } else {
+        tg.HapticFeedback.impactOccurred(type);
+      }
+    }
+
+    const canvas = document.getElementById('mask');
+    const ctx = canvas.getContext('2d');
+    const W = 320, H = 180;
+    let revealed = false;
+    let isDrawing = false;
+    let lastPoint = null;
+
+    function drawMask() {
+      ctx.globalCompositeOperation = 'source-over';
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#9ca3af');
+      grad.addColorStop(0.5, '#d1d5db');
+      grad.addColorStop(1, '#6b7280');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('СОТРИ 👆', W / 2, H / 2);
+
+      ctx.globalCompositeOperation = 'destination-out';
+    }
+
+    function getPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H,
+      };
+    }
+
+    function scratch(x, y) {
+      ctx.beginPath();
+      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function checkProgress() {
+      if (revealed) return;
+      const data = ctx.getImageData(0, 0, W, H).data;
+      let cleared = 0;
+      const total = data.length / 4;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] === 0) cleared++;
+      }
+      if (cleared / total > 0.6) {
+        revealed = true;
+        haptic('success');
+        document.getElementById('resultText').textContent = '🎉 Выигрыш: 100 монет!';
+        document.getElementById('result').classList.add('show');
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (revealed) return;
+      isDrawing = true;
+      const p = getPoint(e);
+      lastPoint = p;
+      scratch(p.x, p.y);
+      haptic('light');
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing || revealed) return;
+      const p = getPoint(e);
+      if (lastPoint) {
+        const steps = Math.hypot(p.x - lastPoint.x, p.y - lastPoint.y);
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          scratch(lastPoint.x + (p.x - lastPoint.x) * t, lastPoint.y + (p.y - lastPoint.y) * t);
+        }
+      }
+      lastPoint = p;
+      checkProgress();
+    });
+
+    function stop() {
+      isDrawing = false;
+      lastPoint = null;
+    }
+    canvas.addEventListener('pointerup', stop);
+    canvas.addEventListener('pointerleave', stop);
+
+    document.getElementById('newTicket').addEventListener('click', () => {
+      haptic('medium');
+      revealed = false;
+      drawMask();
+      document.getElementById('result').classList.remove('show');
+    });
+
+    drawMask();
+  </script>
+</body>
+</html>
