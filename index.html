@@ -15,12 +15,6 @@
       overscroll-behavior: none;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      overflow-x: hidden;
-    }
-    #fx {
-      position: fixed; inset: 0;
-      pointer-events: none;
-      z-index: 500;
     }
     #app {
       min-height: 100%;
@@ -41,13 +35,6 @@
       font-size: 16px; font-weight: bold; color: #ffd700;
       display: flex; align-items: center; gap: 6px;
       box-shadow: 0 4px 20px rgba(139,92,246,0.25);
-      transition: transform 0.15s;
-    }
-    .pill.bump { animation: bump 0.4s ease; }
-    @keyframes bump {
-      0% { transform: scale(1); }
-      40% { transform: scale(1.15); }
-      100% { transform: scale(1); }
     }
     .pill.tickets { color: #60a5fa; border-color: rgba(59,130,246,0.5); }
     h1 {
@@ -60,25 +47,11 @@
       position: relative; border-radius: 20px; overflow: hidden;
       width: 320px; height: 180px;
       box-shadow: 0 8px 40px rgba(0,0,0,0.5);
-      transition: box-shadow 0.3s, transform 0.15s;
+      transition: box-shadow 0.3s;
     }
     .card.bronze { box-shadow: 0 8px 40px rgba(205,127,50,0.4); }
     .card.silver { box-shadow: 0 8px 40px rgba(192,192,192,0.5); }
     .card.gold   { box-shadow: 0 8px 40px rgba(255,215,0,0.6); }
-    .card.shake { animation: shake 0.6s ease; }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      15% { transform: translateX(-8px) rotate(-2deg); }
-      30% { transform: translateX(8px) rotate(2deg); }
-      45% { transform: translateX(-6px) rotate(-1deg); }
-      60% { transform: translateX(6px) rotate(1deg); }
-      80% { transform: translateX(-3px); }
-    }
-    .card.flash { animation: flash 0.5s ease; }
-    @keyframes flash {
-      0%, 100% { filter: brightness(1); }
-      50% { filter: brightness(1.6); }
-    }
     .prize {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
@@ -88,27 +61,19 @@
       text-align: center; padding: 8px;
     }
     .prize.empty { color: #6b7280; font-size: 22px; }
-    canvas#mask {
+    canvas {
       position: absolute; inset: 0;
       touch-action: none;
       cursor: pointer;
     }
     #result { text-align: center; display: none; }
-    #result.show { display: block; animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    #result.show { display: block; animation: pop 0.3s ease; }
     @keyframes pop {
-      0% { transform: scale(0.7); opacity: 0; }
+      0% { transform: scale(0.8); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     #result p { color: #ffd700; font-size: 20px; font-weight: bold; margin: 0 0 12px; }
     #result p.empty { color: #9ca3af; }
-    #result p.jackpot {
-      font-size: 26px;
-      animation: jackpotGlow 1s ease infinite alternate;
-    }
-    @keyframes jackpotGlow {
-      from { text-shadow: 0 0 10px rgba(255,215,0,0.5); }
-      to   { text-shadow: 0 0 30px rgba(255,215,0,1), 0 0 50px rgba(255,215,0,0.7); }
-    }
 
     .btn {
       background: linear-gradient(135deg, #8b5cf6, #6d28d9);
@@ -124,11 +89,6 @@
       background: linear-gradient(135deg, #ffd700, #f59e0b);
       color: #0f0a1e;
       box-shadow: 0 4px 20px rgba(255,215,0,0.4);
-    }
-    .btn.pulse { animation: pulse 0.7s ease; }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.08); box-shadow: 0 6px 30px rgba(139,92,246,0.8); }
     }
 
     #ticketPicker {
@@ -333,7 +293,6 @@
       flex-direction: column; gap: 16px;
       z-index: 999;
       font-size: 18px; color: #ffd700;
-      text-align: center; padding: 20px;
     }
     #loading.hidden { display: none; }
     .spinner {
@@ -344,34 +303,17 @@
       animation: spin 1s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-
-    .floating-coin {
-      position: fixed;
-      font-size: 28px;
-      font-weight: bold;
-      color: #ffd700;
-      text-shadow: 0 0 15px rgba(255,215,0,0.9);
-      pointer-events: none;
-      z-index: 600;
-      animation: floatUp 1.2s ease-out forwards;
-    }
-    @keyframes floatUp {
-      0% { transform: translateY(0) scale(0.5); opacity: 0; }
-      15% { transform: translateY(-20px) scale(1.3); opacity: 1; }
-      100% { transform: translateY(-120px) scale(0.9); opacity: 0; }
-    }
   </style>
 </head>
 <body>
-  <canvas id="fx"></canvas>
   <div id="loading">
     <div class="spinner"></div>
     <div>Загрузка...</div>
   </div>
 
   <div id="topbar">
-    <div class="pill" id="coinsPill">🪙 <span id="coins">0</span></div>
-    <div class="pill tickets" id="ticketsPill">🎟️ <span id="tickets">5</span></div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill tickets">🎟️ <span id="tickets">5</span></div>
   </div>
 
   <div id="app">
@@ -481,11 +423,9 @@
   </div>
 
   <script>
-    // ============ КОНФИГ ============
     const API_URL = 'https://qbi7esk7okrw421w2x2uf6rm.fra.prisma.build';
     const BOT_USERNAME = 'scratchkingbot';
 
-    // ============ TELEGRAM ============
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
@@ -497,200 +437,32 @@
       else tg.HapticFeedback.impactOccurred(type);
     }
 
-    // ============ ЗВУКИ ============
-    let audioCtx = null;
-    function getAudio() {
-      if (!audioCtx) {
-        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-        catch { audioCtx = null; }
-      }
-      if (audioCtx?.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
-    function playTone({ freq = 440, duration = 0.1, type = 'sine', gain = 0.15, delay = 0 }) {
-      const ctx = getAudio();
-      if (!ctx) return;
-      const t = ctx.currentTime + delay;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, t);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(gain, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.001, t + duration);
-      osc.connect(g).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + duration + 0.02);
-    }
-    function playSound(kind) {
-      if (kind === 'scratch') {
-        playTone({ freq: 800 + Math.random() * 200, duration: 0.04, type: 'triangle', gain: 0.05 });
-      } else if (kind === 'win') {
-        playTone({ freq: 523.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0 });
-        playTone({ freq: 659.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0.12 });
-        playTone({ freq: 783.99, duration: 0.25, type: 'sine', gain: 0.18, delay: 0.24 });
-        playTone({ freq: 1046.5, duration: 0.4, type: 'sine', gain: 0.2, delay: 0.38 });
-      } else if (kind === 'jackpot') {
-        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
-        notes.forEach((f, i) => playTone({ freq: f, duration: 0.12, type: 'square', gain: 0.12, delay: i * 0.08 }));
-        setTimeout(() => {
-          playTone({ freq: 523.25, duration: 0.8, type: 'sine', gain: 0.15 });
-          playTone({ freq: 659.25, duration: 0.8, type: 'sine', gain: 0.15 });
-          playTone({ freq: 783.99, duration: 0.8, type: 'sine', gain: 0.15 });
-        }, 700);
-      } else if (kind === 'empty') {
-        playTone({ freq: 330, duration: 0.15, type: 'sine', gain: 0.1, delay: 0 });
-        playTone({ freq: 247, duration: 0.25, type: 'sine', gain: 0.1, delay: 0.12 });
-      } else if (kind === 'click') {
-        playTone({ freq: 600, duration: 0.03, type: 'square', gain: 0.06 });
-      }
-    }
-
-    // ============ КОНФЕТТИ ============
-    const fxCanvas = document.getElementById('fx');
-    const fxCtx = fxCanvas.getContext('2d');
-    let confettiParticles = [];
-    let fxRunning = false;
-    function resizeFx() {
-      fxCanvas.width = window.innerWidth;
-      fxCanvas.height = window.innerHeight;
-    }
-    resizeFx();
-    window.addEventListener('resize', resizeFx);
-    function spawnConfetti(count = 60, type = 'win') {
-      const colors = type === 'jackpot'
-        ? ['#ffd700', '#ffed4e', '#ff6b6b', '#4ecdc4', '#a78bfa', '#f472b6']
-        : ['#ffd700', '#a78bfa', '#60a5fa', '#34d399', '#f472b6'];
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 3;
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 4 + Math.random() * (type === 'jackpot' ? 12 : 7);
-        confettiParticles.push({
-          x: cx, y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 3,
-          gravity: 0.25 + Math.random() * 0.15,
-          size: 6 + Math.random() * 8,
-          color: colors[Math.floor(Math.random() * colors.length)],
-          rotation: Math.random() * Math.PI * 2,
-          rotationSpeed: (Math.random() - 0.5) * 0.3,
-          life: 1,
-          decay: 0.008 + Math.random() * 0.005,
-          shape: Math.random() > 0.5 ? 'rect' : 'circle',
-        });
-      }
-      if (!fxRunning) {
-        fxRunning = true;
-        requestAnimationFrame(animateFx);
-      }
-    }
-    function animateFx() {
-      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-      for (let i = confettiParticles.length - 1; i >= 0; i--) {
-        const p = confettiParticles[i];
-        p.x += p.vx; p.y += p.vy; p.vy += p.gravity;
-        p.vx *= 0.99; p.rotation += p.rotationSpeed; p.life -= p.decay;
-        if (p.life <= 0 || p.y > fxCanvas.height + 50) {
-          confettiParticles.splice(i, 1); continue;
-        }
-        fxCtx.save();
-        fxCtx.globalAlpha = Math.min(1, p.life * 1.5);
-        fxCtx.translate(p.x, p.y);
-        fxCtx.rotate(p.rotation);
-        fxCtx.fillStyle = p.color;
-        if (p.shape === 'rect') {
-          fxCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-        } else {
-          fxCtx.beginPath();
-          fxCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
-          fxCtx.fill();
-        }
-        fxCtx.restore();
-      }
-      if (confettiParticles.length > 0) requestAnimationFrame(animateFx);
-      else { fxRunning = false; fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); }
-    }
-
-    function spawnFloatingCoins(amount) {
-      const cardRect = document.getElementById('card').getBoundingClientRect();
-      const cx = cardRect.left + cardRect.width / 2;
-      const cy = cardRect.top + cardRect.height / 2;
-      const count = Math.min(5, Math.max(1, Math.floor(Math.log10(amount) + 1)));
-      for (let i = 0; i < count; i++) {
-        const el = document.createElement('div');
-        el.className = 'floating-coin';
-        el.textContent = `+${amount}`;
-        el.style.left = (cx - 40 + (Math.random() - 0.5) * 80) + 'px';
-        el.style.top = (cy - 20) + 'px';
-        el.style.animationDelay = (i * 0.08) + 's';
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 1400 + i * 100);
-      }
-    }
-    function bumpPill(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('bump');
-      void el.offsetWidth;
-      el.classList.add('bump');
-    }
-
-    // ============ API ============
     let token = null;
     let player = null;
 
     async function api(path, { method = 'GET', body } = {}) {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
-
-      // Таймаут 10 секунд
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-
-      try {
-        const res = await fetch(API_URL + path, {
-          method,
-          headers,
-          body: body ? JSON.stringify(body) : undefined,
-          signal: controller.signal,
-        });
-        clearTimeout(timeout);
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const err = new Error(data.error || `HTTP ${res.status}`);
-          err.data = data;
-          err.status = res.status;
-          throw err;
-        }
-        return data;
-      } catch (e) {
-        clearTimeout(timeout);
-        if (e.name === 'AbortError') {
-          const err = new Error('timeout');
-          err.isNetwork = true;
-          throw err;
-        }
-        if (e instanceof TypeError || String(e).includes('fetch')) {
-          const err = new Error('network');
-          err.isNetwork = true;
-          throw err;
-        }
-        throw e;
+      const res = await fetch(API_URL + path, {
+        method, headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `HTTP ${res.status}`);
+        err.data = data;
+        throw err;
       }
+      return data;
     }
 
     async function initAuth() {
       const initData = tg?.initData || '';
-      if (!initData) {
-        console.warn('initData пуст — запущено вне Telegram');
-        return false;
-      }
+      if (!initData) return false;
       const { token: t, player: p } = await api('/api/player/auth', {
-        method: 'POST',
-        body: { initData },
+        method: 'POST', body: { initData },
       });
-      token = t;
-      player = p;
+      token = t; player = p;
       return true;
     }
 
@@ -710,13 +482,10 @@
       document.getElementById('statDays').textContent = player?.bonusStreak ?? 0;
     }
     function applyPlayerState() {
-      renderWallet();
-      renderStats();
-      updateTicketPicker();
-      updateNewTicketButton();
+      renderWallet(); renderStats();
+      updateTicketPicker(); updateNewTicketButton();
     }
 
-    // ============ Scratch ============
     const canvas = document.getElementById('mask');
     const ctx = canvas.getContext('2d');
     const W = 320, H = 180;
@@ -725,8 +494,7 @@
     const resultTextEl = document.getElementById('resultText');
     const newTicketBtn = document.getElementById('newTicket');
     const cardEl = document.getElementById('card');
-    let revealed = false, isDrawing = false, lastPoint = null, currentPrize = null;
-    let currentTicketType = 'bronze';
+    let revealed = false, isDrawing = false, lastPoint = null;
     let pendingPrize = null;
 
     function drawMask(ticketType) {
@@ -749,17 +517,7 @@
       const rect = canvas.getBoundingClientRect();
       return { x: ((e.clientX - rect.left) / rect.width) * W, y: ((e.clientY - rect.top) / rect.height) * H };
     }
-    function scratch(x, y) {
-      ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
-    }
-    let lastScratchSound = 0;
-    function maybeScratchSound() {
-      const now = Date.now();
-      if (now - lastScratchSound > 80) {
-        lastScratchSound = now;
-        playSound('scratch');
-      }
-    }
+    function scratch(x, y) { ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill(); }
     function checkProgress() {
       if (revealed) return;
       const data = ctx.getImageData(0, 0, W, H).data;
@@ -772,32 +530,12 @@
       }
     }
     function showResult(prize) {
-      const isEmpty = !prize || prize.empty;
-      const isJackpot = prize && prize.finalAmount >= 5000;
-      if (prize && !isEmpty) {
+      if (prize && !prize.empty) {
         resultTextEl.textContent = `🎉 Выигрыш: ${prize.finalAmount} монет!`;
         resultTextEl.classList.remove('empty');
-        resultTextEl.classList.toggle('jackpot', isJackpot);
-        if (isJackpot) {
-          playSound('jackpot');
-          spawnConfetti(120, 'jackpot');
-          cardEl.classList.add('shake', 'flash');
-          setTimeout(() => cardEl.classList.remove('shake', 'flash'), 700);
-          newTicketBtn.classList.add('pulse');
-          setTimeout(() => newTicketBtn.classList.remove('pulse'), 800);
-        } else {
-          playSound('win');
-          spawnConfetti(60, 'win');
-          newTicketBtn.classList.add('pulse');
-          setTimeout(() => newTicketBtn.classList.remove('pulse'), 800);
-        }
-        spawnFloatingCoins(prize.finalAmount);
-        bumpPill('coinsPill');
       } else {
         resultTextEl.textContent = 'Пусто. Попробуй ещё!';
         resultTextEl.classList.add('empty');
-        resultTextEl.classList.remove('jackpot');
-        playSound('empty');
       }
       resultEl.classList.add('show');
       applyPlayerState();
@@ -807,7 +545,7 @@
     canvas.addEventListener('pointerdown', (e) => {
       if (revealed || !pendingPrize) return;
       isDrawing = true; const p = getPoint(e); lastPoint = p;
-      scratch(p.x, p.y); haptic('light'); maybeScratchSound();
+      scratch(p.x, p.y); haptic('light');
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!isDrawing || revealed) return;
@@ -818,7 +556,6 @@
           const t = i / steps;
           scratch(lastPoint.x + (p.x - lastPoint.x) * t, lastPoint.y + (p.y - lastPoint.y) * t);
         }
-        maybeScratchSound();
       }
       lastPoint = p; checkProgress();
     });
@@ -848,9 +585,7 @@
           const { player: p } = await api('/api/player/select-ticket', {
             method: 'POST', body: { ticketType: type },
           });
-          player = p;
-          applyPlayerState();
-          haptic('light'); playSound('click');
+          player = p; applyPlayerState(); haptic('light');
         } catch (e) { console.error(e); }
       });
     });
@@ -893,7 +628,6 @@
         player = p;
         pendingPrize = prize;
         revealed = false;
-        currentTicketType = type;
         cardEl.className = 'card ' + type;
         if (prize.amount > 0) {
           prizeEl.textContent = `${prize.emoji} ${prize.label}`;
@@ -904,27 +638,20 @@
         }
         drawMask(type);
         resultEl.classList.remove('show');
-        resultTextEl.classList.remove('jackpot');
         applyPlayerState();
-        haptic('medium'); playSound('click');
-        bumpPill(type === 'bronze' ? 'ticketsPill' : 'coinsPill');
+        haptic('medium');
       } catch (e) {
         haptic('error');
-        if (e.isNetwork) {
-          resultTextEl.textContent = '⚠️ Не удалось связаться с сервером. Проверь интернет или попробуй позже.';
-        } else if (e.message === 'no_tickets') {
-          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
-        } else if (e.message === 'not_enough_coins') {
-          resultTextEl.textContent = '❌ Не хватает монет!';
-        } else {
-          resultTextEl.textContent = '❌ Ошибка: ' + e.message;
-        }
+        resultTextEl.textContent = e.message === 'no_tickets'
+          ? '❌ Нет билетов. Подожди восстановления!'
+          : e.message === 'not_enough_coins'
+            ? '❌ Не хватает монет!'
+            : '❌ Ошибка: ' + e.message;
         resultTextEl.classList.add('empty');
         resultEl.classList.add('show');
       }
     });
 
-    // ============ Магазин ============
     const modal = document.getElementById('modal');
     const upgradesEl = document.getElementById('upgrades');
     const UPGRADE_DEFS = [
@@ -961,22 +688,19 @@
             const { player: p } = await api('/api/player/upgrade', {
               method: 'POST', body: { kind: def.key },
             });
-            player = p;
-            applyPlayerState();
-            renderShop();
-            haptic('success'); playSound('win');
+            player = p; applyPlayerState(); renderShop();
+            haptic('success');
           } catch (e) { haptic('error'); console.error(e); }
         });
         upgradesEl.appendChild(el);
       }
     }
     document.getElementById('shopBtn').addEventListener('click', () => {
-      haptic('light'); playSound('click'); renderShop(); modal.classList.add('show');
+      haptic('light'); renderShop(); modal.classList.add('show');
     });
     document.getElementById('closeShop').addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
 
-    // ============ Бонус ============
     function todayStr() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1007,14 +731,11 @@
       if (!player) return;
       try {
         const { player: p } = await api('/api/player/bonus', { method: 'POST' });
-        player = p;
-        applyPlayerState();
-        renderBonus();
-        haptic('success'); playSound('win'); spawnConfetti(40, 'win'); bumpPill('coinsPill');
+        player = p; applyPlayerState(); renderBonus();
+        haptic('success');
       } catch (e) { haptic('error'); console.error(e); }
     });
 
-    // ============ Квесты ============
     const QUEST_DEFS = [
       { id: 'tickets', title: 'Сотри 5 билетов', target: 5, reward: 100, rewardType: 'coins' },
       { id: 'win', title: 'Выиграй 3 раза', target: 3, reward: 2, rewardType: 'tickets' },
@@ -1049,11 +770,8 @@
             const { player: p } = await api('/api/player/quest/claim', {
               method: 'POST', body: { id: def.id },
             });
-            player = p;
-            applyPlayerState();
-            renderQuests();
-            haptic('success'); playSound('win'); spawnConfetti(30, 'win');
-            bumpPill(def.rewardType === 'coins' ? 'coinsPill' : 'ticketsPill');
+            player = p; applyPlayerState(); renderQuests();
+            haptic('success');
           } catch (e) { haptic('error'); console.error(e); }
         });
         container.appendChild(el);
@@ -1063,7 +781,6 @@
       if (document.getElementById('tab-quests').classList.contains('active')) renderQuests();
     }
 
-    // ============ Лидерборд ============
     async function renderLeaderboard() {
       try {
         const { players } = await api('/api/player/leaderboard');
@@ -1091,7 +808,6 @@
       }[c]));
     }
 
-    // ============ Друзья ============
     function buildRefLink() {
       return `https://t.me/${BOT_USERNAME}?start=ref_${player?.refCode || ''}`;
     }
@@ -1113,11 +829,10 @@
       });
     }
 
-    // ============ Вкладки ============
     const navBtns = document.querySelectorAll('.nav-btn');
     navBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        haptic('light'); playSound('click');
+        haptic('light');
         const tab = btn.dataset.tab;
         navBtns.forEach(b => b.classList.toggle('active', b === btn));
         document.querySelectorAll('.tab-content').forEach(t =>
@@ -1129,7 +844,6 @@
       });
     });
 
-    // ============ СТАРТ ============
     async function boot() {
       try {
         const ok = await initAuth();
@@ -1152,13 +866,8 @@
         }, 10000);
       } catch (e) {
         console.error(e);
-        if (e.isNetwork) {
-          document.getElementById('loading').innerHTML =
-            '<div style="text-align:center;padding:20px;">⚠️ Не удалось связаться с сервером.<br>Проверь интернет и попробуй открыть игру снова.</div>';
-        } else {
-          document.getElementById('loading').innerHTML =
-            `<div style="text-align:center;padding:20px;">❌ Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
-        }
+        document.getElementById('loading').innerHTML =
+          `<div style="text-align:center;padding:20px;">❌ Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
       }
     }
     boot();
