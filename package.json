@@ -2,6 +2,7 @@
   "name": "scratch-king",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "packageManager": "npm@11.19.1",
   "description": "Scratch King — Telegram mini-app (static site)",
   "scripts": {}
