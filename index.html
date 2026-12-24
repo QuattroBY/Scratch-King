@@ -15,6 +15,12 @@
       overscroll-behavior: none;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    #fx {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 500;
     }
     #app {
       min-height: 100%;
@@ -35,6 +41,13 @@
       font-size: 16px; font-weight: bold; color: #ffd700;
       display: flex; align-items: center; gap: 6px;
       box-shadow: 0 4px 20px rgba(139,92,246,0.25);
+      transition: transform 0.15s;
+    }
+    .pill.bump { animation: bump 0.4s ease; }
+    @keyframes bump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.15); }
+      100% { transform: scale(1); }
     }
     .pill.tickets { color: #60a5fa; border-color: rgba(59,130,246,0.5); }
     h1 {
@@ -47,11 +60,25 @@
       position: relative; border-radius: 20px; overflow: hidden;
       width: 320px; height: 180px;
       box-shadow: 0 8px 40px rgba(0,0,0,0.5);
-      transition: box-shadow 0.3s;
+      transition: box-shadow 0.3s, transform 0.15s;
     }
     .card.bronze { box-shadow: 0 8px 40px rgba(205,127,50,0.4); }
     .card.silver { box-shadow: 0 8px 40px rgba(192,192,192,0.5); }
     .card.gold   { box-shadow: 0 8px 40px rgba(255,215,0,0.6); }
+    .card.shake { animation: shake 0.6s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px) rotate(-2deg); }
+      30% { transform: translateX(8px) rotate(2deg); }
+      45% { transform: translateX(-6px) rotate(-1deg); }
+      60% { transform: translateX(6px) rotate(1deg); }
+      80% { transform: translateX(-3px); }
+    }
+    .card.flash { animation: flash 0.5s ease; }
+    @keyframes flash {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.6); }
+    }
     .prize {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
@@ -61,19 +88,27 @@
       text-align: center; padding: 8px;
     }
     .prize.empty { color: #6b7280; font-size: 22px; }
-    canvas {
+    canvas#mask {
       position: absolute; inset: 0;
       touch-action: none;
       cursor: pointer;
     }
     #result { text-align: center; display: none; }
-    #result.show { display: block; animation: pop 0.3s ease; }
+    #result.show { display: block; animation: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
     @keyframes pop {
-      0% { transform: scale(0.8); opacity: 0; }
+      0% { transform: scale(0.7); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
     #result p { color: #ffd700; font-size: 20px; font-weight: bold; margin: 0 0 12px; }
     #result p.empty { color: #9ca3af; }
+    #result p.jackpot {
+      font-size: 26px;
+      animation: jackpotGlow 1s ease infinite alternate;
+    }
+    @keyframes jackpotGlow {
+      from { text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+      to   { text-shadow: 0 0 30px rgba(255,215,0,1), 0 0 50px rgba(255,215,0,0.7); }
+    }
 
     .btn {
       background: linear-gradient(135deg, #8b5cf6, #6d28d9);
@@ -89,6 +124,11 @@
       background: linear-gradient(135deg, #ffd700, #f59e0b);
       color: #0f0a1e;
       box-shadow: 0 4px 20px rgba(255,215,0,0.4);
+    }
+    .btn.pulse { animation: pulse 0.7s ease; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); box-shadow: 0 6px 30px rgba(139,92,246,0.8); }
     }
 
     #ticketPicker {
@@ -246,7 +286,6 @@
     .lb-name .you { font-size: 11px; color: #ffd700; margin-left: 6px; }
     .lb-coins { font-size: 15px; font-weight: bold; color: #ffd700; white-space: nowrap; }
 
-    /* Реферальная система */
     .ref-card {
       width: 100%;
       background: linear-gradient(135deg, #2a1f4a, #1a1230);
@@ -277,34 +316,62 @@
       box-shadow: 0 4px 20px rgba(139,92,246,0.4);
     }
     .ref-share-btn:active { transform: scale(0.95); }
-    .ref-stats {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
-      margin-top: 16px;
-    }
-    .ref-stat {
-      background: #0f0a1e;
-      border-radius: 12px;
-      padding: 12px;
-      border: 1px solid rgba(139,92,246,0.2);
-    }
+    .ref-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .ref-stat { background: #0f0a1e; border-radius: 12px; padding: 12px; border: 1px solid rgba(139,92,246,0.2); }
     .ref-stat-value { font-size: 22px; font-weight: bold; color: #ffd700; }
     .ref-stat-label { font-size: 11px; color: #9ca3af; margin-top: 2px; }
     .ref-info {
-      margin-top: 16px;
-      font-size: 12px;
-      color: #6b7280;
-      text-align: left;
-      line-height: 1.5;
+      margin-top: 16px; font-size: 12px; color: #6b7280;
+      text-align: left; line-height: 1.5;
+      background: #0f0a1e; padding: 12px; border-radius: 10px;
+    }
+
+    #loading {
+      position: fixed; inset: 0;
       background: #0f0a1e;
-      padding: 12px;
-      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 16px;
+      z-index: 999;
+      font-size: 18px; color: #ffd700;
+    }
+    #loading.hidden { display: none; }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid #2a1f4a;
+      border-top-color: #ffd700;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Всплывающие монеты */
+    .floating-coin {
+      position: fixed;
+      font-size: 28px;
+      font-weight: bold;
+      color: #ffd700;
+      text-shadow: 0 0 15px rgba(255,215,0,0.9);
+      pointer-events: none;
+      z-index: 600;
+      animation: floatUp 1.2s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.5); opacity: 0; }
+      15% { transform: translateY(-20px) scale(1.3); opacity: 1; }
+      100% { transform: translateY(-120px) scale(0.9); opacity: 0; }
     }
   </style>
 </head>
 <body>
+  <canvas id="fx"></canvas>
+  <div id="loading">
+    <div class="spinner"></div>
+    <div>Загрузка...</div>
+  </div>
+
   <div id="topbar">
-    <div class="pill">🪙 <span id="coins">0</span></div>
-    <div class="pill tickets">🎟️ <span id="tickets">5</span></div>
+    <div class="pill" id="coinsPill">🪙 <span id="coins">0</span></div>
+    <div class="pill tickets" id="ticketsPill">🎟️ <span id="tickets">5</span></div>
   </div>
 
   <div id="app">
@@ -370,7 +437,6 @@
       <div id="leaderboard" style="width:100%; display:flex; flex-direction:column; gap:8px;"></div>
     </div>
 
-    <!-- НОВАЯ ВКЛАДКА: Друзья -->
     <div class="tab-content" id="tab-friends">
       <h1>👥 Друзья</h1>
       <div class="ref-card">
@@ -392,8 +458,7 @@
           💡 <b>Как это работает:</b><br>
           1. Нажми «Поделиться» — откроется Telegram с готовым сообщением<br>
           2. Друг перейдёт по ссылке и запустит игру<br>
-          3. Ты получишь награду автоматически<br><br>
-          <i>Сейчас работает локально (для теста). После подключения backend — реальные приглашения между устройствами.</i>
+          3. Ты получишь награду автоматически
         </div>
       </div>
     </div>
@@ -416,7 +481,11 @@
   </div>
 
   <script>
-    // ---------- Telegram ----------
+    // ============ КОНФИГ ============
+    const API_URL = 'https://qbi7esk7okrw421w2x2uf6rm.fra.prisma.build';
+    const BOT_USERNAME = 'scratchking_bot'; // ЗАМЕНИ на username своего бота
+
+    // ============ TELEGRAM ============
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready(); tg.expand(); tg.disableVerticalSwipes?.();
@@ -428,183 +497,225 @@
       else tg.HapticFeedback.impactOccurred(type);
     }
 
-    // ---------- Состояние ----------
-    const SAVE_KEY = 'scratchking_v4';
-    const TICKET_REGEN_MS = 30 * 1000;
-    const MAX_UPGRADE_LEVEL = 10;
-    const REF_REWARD_COINS = 200;
-    const REF_REWARD_TICKETS = 3;
-
-    const DEFAULT_STATE = {
-      coins: 0,
-      tickets: 5,
-      maxTickets: 5,
-      lastRegen: Date.now(),
-      upgrades: { luck: 0, multiplier: 0, capacity: 0 },
-      totalTickets: 0,
-      totalWon: 0,
-      bestWin: 0,
-      lastBonusDate: null,
-      bonusStreak: 0,
-      quests: {},
-      questsDay: null,
-      selectedTicket: 'bronze',
-      // Реферальная система
-      refCode: null,
-      invitedBy: null,      // код пригласившего (если пришёл по ссылке)
-      invitedCount: 0,      // сколько приглашено (локально)
-      invitedEarned: 0,     // сколько заработано на приглашениях
-      pendingRefBonus: 0,   // награды, ожидающие получения (локально)
-    };
-
-    function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return clone(DEFAULT_STATE);
-        const saved = JSON.parse(raw);
-        return {
-          ...clone(DEFAULT_STATE),
-          ...saved,
-          upgrades: { ...DEFAULT_STATE.upgrades, ...(saved.upgrades || {}) },
-          quests: saved.quests || {},
-        };
-      } catch { return clone(DEFAULT_STATE); }
+    // ============ ЗВУКИ (Web Audio API, без файлов) ============
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        } catch { audioCtx = null; }
+      }
+      if (audioCtx?.state === 'suspended') audioCtx.resume();
+      return audioCtx;
     }
-    let state = loadState();
-    function saveState() { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
-
-    // ---------- Даты ----------
-    function todayStr() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    function playTone({ freq = 440, duration = 0.1, type = 'sine', gain = 0.15, delay = 0 }) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + duration + 0.02);
     }
-    function yesterdayStr() {
-      const d = new Date();
-      d.setDate(d.getDate() - 1);
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-
-    // ---------- Реферальная система ----------
-    // Генерируем код игрока (один раз)
-    function ensureRefCode() {
-      if (!state.refCode) {
-        state.refCode = generateRefCode();
-        saveState();
+    function playSound(kind) {
+      if (kind === 'scratch') {
+        // короткий тихий щелчок
+        playTone({ freq: 800 + Math.random() * 200, duration: 0.04, type: 'triangle', gain: 0.05 });
+      } else if (kind === 'win') {
+        // фанфары: три восходящих ноты
+        playTone({ freq: 523.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0 });
+        playTone({ freq: 659.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0.12 });
+        playTone({ freq: 783.99, duration: 0.25, type: 'sine', gain: 0.18, delay: 0.24 });
+        playTone({ freq: 1046.5, duration: 0.4, type: 'sine', gain: 0.2, delay: 0.38 });
+      } else if (kind === 'jackpot') {
+        // эпично: арпеджио вверх + аккорд
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
+        notes.forEach((f, i) => playTone({ freq: f, duration: 0.12, type: 'square', gain: 0.12, delay: i * 0.08 }));
+        setTimeout(() => {
+          playTone({ freq: 523.25, duration: 0.8, type: 'sine', gain: 0.15 });
+          playTone({ freq: 659.25, duration: 0.8, type: 'sine', gain: 0.15 });
+          playTone({ freq: 783.99, duration: 0.8, type: 'sine', gain: 0.15 });
+        }, 700);
+      } else if (kind === 'empty') {
+        // грустный нисходящий
+        playTone({ freq: 330, duration: 0.15, type: 'sine', gain: 0.1, delay: 0 });
+        playTone({ freq: 247, duration: 0.25, type: 'sine', gain: 0.1, delay: 0.12 });
+      } else if (kind === 'click') {
+        playTone({ freq: 600, duration: 0.03, type: 'square', gain: 0.06 });
       }
     }
-    function generateRefCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
+
+    // ============ КОНФЕТТИ ============
+    const fxCanvas = document.getElementById('fx');
+    const fxCtx = fxCanvas.getContext('2d');
+    let confettiParticles = [];
+    let fxRunning = false;
+
+    function resizeFx() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    resizeFx();
+    window.addEventListener('resize', resizeFx);
+
+    function spawnConfetti(count = 60, type = 'win') {
+      const colors = type === 'jackpot'
+        ? ['#ffd700', '#ffed4e', '#ff6b6b', '#4ecdc4', '#a78bfa', '#f472b6']
+        : ['#ffd700', '#a78bfa', '#60a5fa', '#34d399', '#f472b6'];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 3;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * (type === 'jackpot' ? 12 : 7);
+        confettiParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          gravity: 0.25 + Math.random() * 0.15,
+          size: 6 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.3,
+          life: 1,
+          decay: 0.008 + Math.random() * 0.005,
+          shape: Math.random() > 0.5 ? 'rect' : 'circle',
+        });
+      }
+      if (!fxRunning) {
+        fxRunning = true;
+        requestAnimationFrame(animateFx);
+      }
     }
 
-    // Проверяем start_param при запуске
-    function checkStartParam() {
-      const startParam = tg?.initDataUnsafe?.start_param;
-      if (!startParam) return;
-      if (!startParam.startsWith('ref_')) return;
-      const refCode = startParam.slice(4);
-      if (!refCode || state.invitedBy) return; // уже был приглашён
-      state.invitedBy = refCode;
-      // Локально: «пригласивший» — это тот же игрок в демо-режиме,
-      // поэтому просто начисляем себе небольшую награду за старт по ссылке
-      // (в реальной версии — начисляется пригласившему на сервере)
-      state.pendingRefBonus += 1;
-      state.coins += 100;
-      state.tickets = Math.min(getMaxTickets(), state.tickets + 1);
-      saveState();
+    function animateFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.99;
+        p.rotation += p.rotationSpeed;
+        p.life -= p.decay;
+        if (p.life <= 0 || p.y > fxCanvas.height + 50) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.min(1, p.life * 1.5);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rotation);
+        fxCtx.fillStyle = p.color;
+        if (p.shape === 'rect') {
+          fxCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        } else {
+          fxCtx.beginPath();
+          fxCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.restore();
+      }
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(animateFx);
+      } else {
+        fxRunning = false;
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      }
+    }
+
+    // ============ ВСПЛЫВАЮЩИЕ МОНЕТЫ ============
+    function spawnFloatingCoins(amount) {
+      const cardRect = document.getElementById('card').getBoundingClientRect();
+      const cx = cardRect.left + cardRect.width / 2;
+      const cy = cardRect.top + cardRect.height / 2;
+      const count = Math.min(5, Math.max(1, Math.floor(Math.log10(amount) + 1)));
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'floating-coin';
+        el.textContent = `+${amount}`;
+        el.style.left = (cx - 40 + (Math.random() - 0.5) * 80) + 'px';
+        el.style.top = (cy - 20) + 'px';
+        el.style.animationDelay = (i * 0.08) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1400 + i * 100);
+      }
+    }
+
+    // ============ ПУЛЬСАЦИЯ ПЛАШКИ ============
+    function bumpPill(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+
+    // ============ API ============
+    let token = null;
+    let player = null;
+
+    async function api(path, { method = 'GET', body } = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(API_URL + path, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `HTTP ${res.status}`);
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    async function initAuth() {
+      const initData = tg?.initData || '';
+      if (!initData) {
+        console.warn('initData пуст — запущено вне Telegram');
+        return false;
+      }
+      const { token: t, player: p } = await api('/api/player/auth', {
+        method: 'POST',
+        body: { initData },
+      });
+      token = t;
+      player = p;
+      return true;
+    }
+
+    async function refreshPlayer() {
+      const { player: p } = await api('/api/player/me');
+      player = p;
+    }
+
+    // ============ UI ============
+    function renderWallet() {
+      document.getElementById('coins').textContent = player?.coins ?? 0;
+      document.getElementById('tickets').textContent = player?.tickets ?? 0;
+    }
+    function renderStats() {
+      document.getElementById('statTickets').textContent = player?.totalTickets ?? 0;
+      document.getElementById('statWon').textContent = player?.totalWon ?? 0;
+      document.getElementById('statBest').textContent = player?.bestWin ?? 0;
+      document.getElementById('statDays').textContent = player?.bonusStreak ?? 0;
+    }
+    function applyPlayerState() {
       renderWallet();
+      renderStats();
       updateTicketPicker();
       updateNewTicketButton();
-      haptic('success');
     }
 
-    // ---------- Билеты ----------
-    function regenTickets() {
-      const now = Date.now();
-      const elapsed = now - state.lastRegen;
-      const max = getMaxTickets();
-      if (state.tickets >= max) { state.lastRegen = now; return; }
-      const gained = Math.floor(elapsed / TICKET_REGEN_MS);
-      if (gained > 0) {
-        state.tickets = Math.min(max, state.tickets + gained);
-        state.lastRegen += gained * TICKET_REGEN_MS;
-        saveState();
-      }
-    }
-    function getMaxTickets() { return 5 + state.upgrades.capacity * 2; }
-
-    // ---------- Прокачка ----------
-    function upgradeCost(kind, level) {
-      const base = { luck: 100, multiplier: 200, capacity: 300 }[kind];
-      return Math.floor(base * Math.pow(2, level));
-    }
-    const UPGRADE_DEFS = [
-      { key: 'luck', name: '🍀 Удача', desc: (l) => `Шанс выигрыша: +${l * 5}%` },
-      { key: 'multiplier', name: '✨ Множитель', desc: (l) => `Выигрыш ×${(1 + l * 0.2).toFixed(1)}` },
-      { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
-    ];
-
-    // ---------- Типы билетов ----------
-    const TICKET_TYPES = {
-      bronze: {
-        name: 'Бронза', emoji: '🥉', cost: 0,
-        multiplier: 1,
-        prizes: [
-          { weight: 35, amount: 0,   label: 'Пусто',  emoji: '😢' },
-          { weight: 30, amount: 10,  label: '10',     emoji: '🪙' },
-          { weight: 20, amount: 50,  label: '50',     emoji: '🪙' },
-          { weight: 10, amount: 100, label: '100',    emoji: '🪙' },
-          { weight: 4,  amount: 500, label: '500',    emoji: '💰' },
-          { weight: 1,  amount: 2000,label: 'ДЖЕКПОТ',emoji: '🏆' },
-        ],
-      },
-      silver: {
-        name: 'Серебро', emoji: '🥈', cost: 50,
-        multiplier: 2,
-        prizes: [
-          { weight: 30, amount: 0,    label: 'Пусто',  emoji: '😢' },
-          { weight: 30, amount: 50,   label: '50',     emoji: '🪙' },
-          { weight: 20, amount: 100,  label: '100',    emoji: '🪙' },
-          { weight: 12, amount: 300,  label: '300',    emoji: '🪙' },
-          { weight: 6,  amount: 1000, label: '1000',   emoji: '💰' },
-          { weight: 2,  amount: 5000, label: 'ДЖЕКПОТ',emoji: '🏆' },
-        ],
-      },
-      gold: {
-        name: 'Золото', emoji: '🥇', cost: 200,
-        multiplier: 4,
-        prizes: [
-          { weight: 25, amount: 0,     label: 'Пусто',  emoji: '😢' },
-          { weight: 30, amount: 100,   label: '100',    emoji: '🪙' },
-          { weight: 22, amount: 300,   label: '300',    emoji: '🪙' },
-          { weight: 14, amount: 1000,  label: '1000',   emoji: '🪙' },
-          { weight: 7,  amount: 5000,  label: '5000',   emoji: '💰' },
-          { weight: 2,  amount: 20000, label: 'ДЖЕКПОТ',emoji: '🏆' },
-        ],
-      },
-    };
-
-    // ---------- Призы ----------
-    function rollPrize(ticketType) {
-      const cfg = TICKET_TYPES[ticketType];
-      const luckFactor = state.upgrades.luck * 0.05;
-      const prizes = cfg.prizes.map(p => ({ ...p }));
-      prizes[0].weight = Math.max(5, prizes[0].weight * (1 - luckFactor));
-      const total = prizes.reduce((s, p) => s + p.weight, 0);
-      let r = Math.random() * total;
-      for (const p of prizes) { r -= p.weight; if (r <= 0) return p; }
-      return prizes[0];
-    }
-    function applyMultiplier(amount, ticketType) {
-      const ticketMult = TICKET_TYPES[ticketType].multiplier;
-      const upgradeMult = 1 + state.upgrades.multiplier * 0.2;
-      return Math.round(amount * ticketMult * upgradeMult);
-    }
-
-    // ---------- Scratch ----------
+    // ============ Scratch ============
     const canvas = document.getElementById('mask');
     const ctx = canvas.getContext('2d');
     const W = 320, H = 180;
@@ -614,7 +725,8 @@
     const newTicketBtn = document.getElementById('newTicket');
     const cardEl = document.getElementById('card');
     let revealed = false, isDrawing = false, lastPoint = null, currentPrize = null;
-    let currentTicketType = state.selectedTicket || 'bronze';
+    let currentTicketType = 'bronze';
+    let pendingPrize = null;
 
     function drawMask(ticketType) {
       ctx.globalCompositeOperation = 'source-over';
@@ -639,6 +751,14 @@
     function scratch(x, y) {
       ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
     }
+    let lastScratchSound = 0;
+    function maybeScratchSound() {
+      const now = Date.now();
+      if (now - lastScratchSound > 80) {
+        lastScratchSound = now;
+        playSound('scratch');
+      }
+    }
     function checkProgress() {
       if (revealed) return;
       const data = ctx.getImageData(0, 0, W, H).data;
@@ -646,119 +766,50 @@
       for (let i = 3; i < data.length; i += 4) if (data[i] === 0) cleared++;
       if (cleared / total > 0.6) {
         revealed = true;
-        haptic(currentPrize.amount > 0 ? 'success' : 'error');
-        showResult(currentPrize);
+        haptic(pendingPrize?.empty ? 'error' : 'success');
+        showResult(pendingPrize);
       }
     }
     function showResult(prize) {
-      state.totalTickets += 1;
-      if (prize.amount > 0) {
-        const finalAmount = applyMultiplier(prize.amount, currentTicketType);
-        state.coins += finalAmount;
-        state.totalWon += finalAmount;
-        state.bestWin = Math.max(state.bestWin, finalAmount);
-        resultTextEl.textContent = `🎉 Выигрыш: ${finalAmount} монет!`;
+      const isEmpty = !prize || prize.empty;
+      const isJackpot = prize && prize.finalAmount >= 5000;
+
+      if (prize && !isEmpty) {
+        resultTextEl.textContent = `🎉 Выигрыш: ${prize.finalAmount} монет!`;
         resultTextEl.classList.remove('empty');
-        updateQuestProgress('tickets', 1);
-        updateQuestProgress('win', 1);
-        updateQuestProgress('coins', finalAmount);
+        resultTextEl.classList.toggle('jackpot', isJackpot);
+
+        // Анимации
+        if (isJackpot) {
+          playSound('jackpot');
+          spawnConfetti(120, 'jackpot');
+          cardEl.classList.add('shake', 'flash');
+          setTimeout(() => cardEl.classList.remove('shake', 'flash'), 700);
+          newTicketBtn.classList.add('pulse');
+          setTimeout(() => newTicketBtn.classList.remove('pulse'), 800);
+        } else {
+          playSound('win');
+          spawnConfetti(60, 'win');
+          newTicketBtn.classList.add('pulse');
+          setTimeout(() => newTicketBtn.classList.remove('pulse'), 800);
+        }
+        spawnFloatingCoins(prize.finalAmount);
+        bumpPill('coinsPill');
       } else {
         resultTextEl.textContent = 'Пусто. Попробуй ещё!';
         resultTextEl.classList.add('empty');
-        updateQuestProgress('tickets', 1);
+        resultTextEl.classList.remove('jackpot');
+        playSound('empty');
       }
-      saveState();
-      renderWallet();
-      renderQuests();
-      renderStats();
       resultEl.classList.add('show');
-      updateTicketPicker();
-      updateNewTicketButton();
-    }
-
-    function canAffordTicket(type) {
-      if (type === 'bronze') return true;
-      return state.coins >= TICKET_TYPES[type].cost;
-    }
-
-    function updateNewTicketButton() {
-      const type = state.selectedTicket || 'bronze';
-      if (type === 'bronze') {
-        if (state.tickets > 0) {
-          newTicketBtn.disabled = false;
-          newTicketBtn.style.display = 'inline-block';
-          newTicketBtn.textContent = 'Новый билет 🎟️';
-        } else {
-          newTicketBtn.disabled = false;
-          newTicketBtn.style.display = 'inline-block';
-          const nextIn = Math.ceil((TICKET_REGEN_MS - (Date.now() - state.lastRegen)) / 1000);
-          newTicketBtn.textContent = `⏳ Ждать ${Math.max(0, nextIn)}с`;
-        }
-      } else {
-        const cost = TICKET_TYPES[type].cost;
-        if (state.coins >= cost) {
-          newTicketBtn.disabled = false;
-          newTicketBtn.style.display = 'inline-block';
-          newTicketBtn.textContent = `Купить ${TICKET_TYPES[type].emoji} за 🪙 ${cost}`;
-        } else {
-          newTicketBtn.disabled = false;
-          newTicketBtn.style.display = 'inline-block';
-          newTicketBtn.textContent = `Не хватает 🪙 ${cost - state.coins}`;
-        }
-      }
-    }
-
-    function newTicket() {
-      regenTickets();
-      renderWallet();
-      updateNewTicketButton();
-      const type = state.selectedTicket || 'bronze';
-
-      if (type === 'bronze') {
-        if (state.tickets <= 0) {
-          haptic('error');
-          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
-          resultTextEl.classList.add('empty');
-          resultEl.classList.add('show');
-          return;
-        }
-        state.tickets -= 1;
-      } else {
-        const cost = TICKET_TYPES[type].cost;
-        if (state.coins < cost) {
-          haptic('error');
-          resultTextEl.textContent = `❌ Не хватает монет на ${TICKET_TYPES[type].name.toLowerCase()} билет!`;
-          resultTextEl.classList.add('empty');
-          resultEl.classList.add('show');
-          return;
-        }
-        state.coins -= cost;
-      }
-
-      saveState();
-      renderWallet();
-      haptic('medium');
-      revealed = false;
-      currentTicketType = type;
-      currentPrize = rollPrize(type);
-
-      cardEl.className = 'card ' + type;
-      if (currentPrize.amount > 0) {
-        prizeEl.textContent = `${currentPrize.emoji} ${currentPrize.label}`;
-        prizeEl.classList.remove('empty');
-      } else {
-        prizeEl.textContent = '😢 Пусто';
-        prizeEl.classList.add('empty');
-      }
-      drawMask(type);
-      resultEl.classList.remove('show');
-      updateNewTicketButton();
+      applyPlayerState();
+      renderQuestsIfOpen();
     }
 
     canvas.addEventListener('pointerdown', (e) => {
-      if (revealed) return;
+      if (revealed || !pendingPrize) return;
       isDrawing = true; const p = getPoint(e); lastPoint = p;
-      scratch(p.x, p.y); haptic('light');
+      scratch(p.x, p.y); haptic('light'); maybeScratchSound();
     });
     canvas.addEventListener('pointermove', (e) => {
       if (!isDrawing || revealed) return;
@@ -769,6 +820,7 @@
           const t = i / steps;
           scratch(lastPoint.x + (p.x - lastPoint.x) * t, lastPoint.y + (p.y - lastPoint.y) * t);
         }
+        maybeScratchSound();
       }
       lastPoint = p; checkProgress();
     });
@@ -776,47 +828,122 @@
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointerleave', stop);
 
-    // ---------- Рендер ----------
-    function renderWallet() {
-      document.getElementById('coins').textContent = state.coins;
-      document.getElementById('tickets').textContent = state.tickets;
-    }
-    function renderStats() {
-      document.getElementById('statTickets').textContent = state.totalTickets;
-      document.getElementById('statWon').textContent = state.totalWon;
-      document.getElementById('statBest').textContent = state.bestWin;
-      document.getElementById('statDays').textContent = state.bonusStreak;
-    }
-
-    // ---------- Выбор типа билета ----------
+    // ============ Тикеты ============
     const ticketOptions = document.querySelectorAll('.ticket-option');
+    const TICKET_COSTS = { bronze: 0, silver: 50, gold: 200 };
+    function canAfford(type) {
+      if (type === 'bronze') return true;
+      return (player?.coins || 0) >= TICKET_COSTS[type];
+    }
     function updateTicketPicker() {
+      const selected = player?.selectedTicket || 'bronze';
       ticketOptions.forEach(opt => {
         const type = opt.dataset.type;
-        opt.classList.toggle('selected', type === state.selectedTicket);
-        const affordable = canAffordTicket(type);
-        opt.classList.toggle('locked', !affordable);
+        opt.classList.toggle('selected', type === selected);
+        opt.classList.toggle('locked', !canAfford(type));
       });
     }
     ticketOptions.forEach(opt => {
-      opt.addEventListener('click', () => {
+      opt.addEventListener('click', async () => {
         const type = opt.dataset.type;
-        if (!canAffordTicket(type)) { haptic('error'); return; }
-        state.selectedTicket = type;
-        saveState();
-        updateTicketPicker();
-        updateNewTicketButton();
-        haptic('light');
+        if (!canAfford(type)) { haptic('error'); return; }
+        try {
+          const { player: p } = await api('/api/player/select-ticket', {
+            method: 'POST', body: { ticketType: type },
+          });
+          player = p;
+          applyPlayerState();
+          haptic('light');
+          playSound('click');
+        } catch (e) { console.error(e); }
       });
     });
 
-    // ---------- Магазин ----------
+    function updateNewTicketButton() {
+      const type = player?.selectedTicket || 'bronze';
+      if (type === 'bronze') {
+        if ((player?.tickets || 0) > 0) {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = 'Новый билет 🎟️';
+        } else {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          const lastRegen = player?.lastRegen || Date.now();
+          const nextIn = Math.ceil((30 * 1000 - (Date.now() - lastRegen)) / 1000);
+          newTicketBtn.textContent = `⏳ Ждать ${Math.max(0, nextIn)}с`;
+        }
+      } else {
+        const cost = TICKET_COSTS[type];
+        if ((player?.coins || 0) >= cost) {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = `Купить ${type === 'silver' ? '🥈' : '🥇'} за 🪙 ${cost}`;
+        } else {
+          newTicketBtn.disabled = false;
+          newTicketBtn.style.display = 'inline-block';
+          newTicketBtn.textContent = `Не хватает 🪙 ${cost - (player?.coins || 0)}`;
+        }
+      }
+    }
+
+    // ============ НОВЫЙ БИЛЕТ ============
+    newTicketBtn.addEventListener('click', async () => {
+      if (!player) return;
+      const type = player.selectedTicket || 'bronze';
+      try {
+        const { prize, player: p } = await api('/api/player/ticket', {
+          method: 'POST', body: { ticketType: type },
+        });
+        player = p;
+        pendingPrize = prize;
+        revealed = false;
+        currentTicketType = type;
+
+        cardEl.className = 'card ' + type;
+        if (prize.amount > 0) {
+          prizeEl.textContent = `${prize.emoji} ${prize.label}`;
+          prizeEl.classList.remove('empty');
+        } else {
+          prizeEl.textContent = '😢 Пусто';
+          prizeEl.classList.add('empty');
+        }
+        drawMask(type);
+        resultEl.classList.remove('show');
+        resultTextEl.classList.remove('jackpot');
+        applyPlayerState();
+        haptic('medium');
+        playSound('click');
+        bumpPill(type === 'bronze' ? 'ticketsPill' : 'coinsPill');
+      } catch (e) {
+        haptic('error');
+        resultTextEl.textContent = e.message === 'no_tickets'
+          ? '❌ Нет билетов. Подожди восстановления!'
+          : e.message === 'not_enough_coins'
+            ? '❌ Не хватает монет!'
+            : '❌ Ошибка: ' + e.message;
+        resultTextEl.classList.add('empty');
+        resultEl.classList.add('show');
+      }
+    });
+
+    // ============ Магазин ============
     const modal = document.getElementById('modal');
     const upgradesEl = document.getElementById('upgrades');
+    const UPGRADE_DEFS = [
+      { key: 'luck', name: '🍀 Удача', desc: (l) => `Шанс выигрыша: +${l * 5}%` },
+      { key: 'multiplier', name: '✨ Множитель', desc: (l) => `Выигрыш ×${(1 + l * 0.2).toFixed(1)}` },
+      { key: 'capacity', name: '🎟️ Ёмкость билетов', desc: (l) => `Макс. билетов: ${5 + l * 2}` },
+    ];
+    const UPGRADE_BASE = { luck: 100, multiplier: 200, capacity: 300 };
+    const MAX_UPGRADE_LEVEL = 10;
+    function upgradeCost(kind, level) {
+      return Math.floor(UPGRADE_BASE[kind] * Math.pow(2, level));
+    }
     function renderShop() {
       upgradesEl.innerHTML = '';
       for (const def of UPGRADE_DEFS) {
-        const lvl = state.upgrades[def.key];
+        const lvl = player?.upgrades?.[def.key] || 0;
         const cost = upgradeCost(def.key, lvl);
         const maxed = lvl >= MAX_UPGRADE_LEVEL;
         const el = document.createElement('div');
@@ -827,85 +954,86 @@
             <div class="upgrade-desc">${def.desc(lvl)}</div>
             <div class="upgrade-level">Ур. ${lvl}/${MAX_UPGRADE_LEVEL}</div>
           </div>
-          <button class="upgrade-btn" ${maxed || state.coins < cost ? 'disabled' : ''}>
+          <button class="upgrade-btn" ${maxed || (player?.coins || 0) < cost ? 'disabled' : ''}>
             ${maxed ? 'MAX' : `🪙 ${cost}`}
           </button>
         `;
-        el.querySelector('button').addEventListener('click', () => {
-          if (maxed || state.coins < cost) return;
-          state.coins -= cost; state.upgrades[def.key] += 1;
-          if (def.key === 'capacity') state.tickets = Math.min(getMaxTickets(), state.tickets + 2);
-          saveState(); renderWallet(); updateTicketPicker(); updateNewTicketButton(); haptic('success'); renderShop();
+        el.querySelector('button').addEventListener('click', async () => {
+          if (maxed || (player?.coins || 0) < cost) return;
+          try {
+            const { player: p } = await api('/api/player/upgrade', {
+              method: 'POST', body: { kind: def.key },
+            });
+            player = p;
+            applyPlayerState();
+            renderShop();
+            haptic('success');
+            playSound('win');
+          } catch (e) { haptic('error'); console.error(e); }
         });
         upgradesEl.appendChild(el);
       }
     }
     document.getElementById('shopBtn').addEventListener('click', () => {
-      haptic('light'); renderShop(); modal.classList.add('show');
+      haptic('light'); playSound('click'); renderShop(); modal.classList.add('show');
     });
     document.getElementById('closeShop').addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('show'); });
 
-    // ---------- Бонус ----------
+    // ============ Бонус ============
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function yesterdayStr() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
     function bonusReward(streak) { return Math.min(50 + (streak - 1) * 50, 500); }
     function renderBonus() {
+      if (!player) return;
       const today = todayStr();
-      const canClaim = state.lastBonusDate !== today;
-      let previewStreak = state.bonusStreak;
+      const canClaim = player.lastBonusDate !== today;
+      let previewStreak = player.bonusStreak;
       if (canClaim) {
-        if (state.lastBonusDate === yesterdayStr()) previewStreak = state.bonusStreak + 1;
+        if (player.lastBonusDate === yesterdayStr()) previewStreak = player.bonusStreak + 1;
         else previewStreak = 1;
       }
-      document.getElementById('bonusStreak').textContent = state.bonusStreak;
+      document.getElementById('bonusStreak').textContent = player.bonusStreak;
       document.getElementById('bonusReward').textContent =
         canClaim ? `Награда: 🪙 ${bonusReward(previewStreak)}` : `Уже получено! Возвращайся завтра.`;
       const btn = document.getElementById('bonusBtn');
       btn.disabled = !canClaim;
       btn.textContent = canClaim ? 'Забрать' : '✓ Получено';
     }
-    document.getElementById('bonusBtn').addEventListener('click', () => {
-      const today = todayStr();
-      if (state.lastBonusDate === today) return;
-      let newStreak;
-      if (state.lastBonusDate === yesterdayStr()) newStreak = state.bonusStreak + 1;
-      else newStreak = 1;
-      const reward = bonusReward(newStreak);
-      state.bonusStreak = newStreak;
-      state.lastBonusDate = today;
-      state.coins += reward;
-      saveState(); renderWallet(); renderBonus(); renderStats(); updateTicketPicker(); updateNewTicketButton();
-      haptic('success');
+    document.getElementById('bonusBtn').addEventListener('click', async () => {
+      if (!player) return;
+      try {
+        const { player: p } = await api('/api/player/bonus', { method: 'POST' });
+        player = p;
+        applyPlayerState();
+        renderBonus();
+        haptic('success');
+        playSound('win');
+        spawnConfetti(40, 'win');
+        bumpPill('coinsPill');
+      } catch (e) { haptic('error'); console.error(e); }
     });
 
-    // ---------- Квесты ----------
+    // ============ Квесты ============
     const QUEST_DEFS = [
       { id: 'tickets', title: 'Сотри 5 билетов', target: 5, reward: 100, rewardType: 'coins' },
       { id: 'win', title: 'Выиграй 3 раза', target: 3, reward: 2, rewardType: 'tickets' },
       { id: 'coins', title: 'Выиграй 500 монет', target: 500, reward: 200, rewardType: 'coins' },
     ];
-    function ensureQuestsToday() {
-      const today = todayStr();
-      if (state.questsDay !== today) {
-        state.questsDay = today;
-        state.quests = {};
-        for (const q of QUEST_DEFS) state.quests[q.id] = { progress: 0, claimed: false };
-        saveState();
-      }
-    }
-    function updateQuestProgress(id, delta) {
-      ensureQuestsToday();
-      const q = state.quests[id];
-      if (!q || q.claimed) return;
-      const def = QUEST_DEFS.find(d => d.id === id);
-      q.progress = Math.min(def.target, q.progress + delta);
-      saveState();
-    }
     function renderQuests() {
-      ensureQuestsToday();
+      if (!player) return;
       const container = document.getElementById('quests');
       container.innerHTML = '';
+      const quests = player.quests || {};
       for (const def of QUEST_DEFS) {
-        const q = state.quests[def.id];
+        const q = quests[def.id] || { progress: 0, claimed: false };
         const done = q.progress >= def.target;
         const percent = Math.min(100, (q.progress / def.target) * 100);
         const el = document.createElement('div');
@@ -922,100 +1050,83 @@
           </button>
         `;
         const btn = el.querySelector('button');
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           if (!done || q.claimed) return;
-          q.claimed = true;
-          if (def.rewardType === 'coins') state.coins += def.reward;
-          else state.tickets = Math.min(getMaxTickets(), state.tickets + def.reward);
-          saveState(); renderWallet(); renderQuests(); updateTicketPicker(); updateNewTicketButton();
-          haptic('success');
+          try {
+            const { player: p } = await api('/api/player/quest/claim', {
+              method: 'POST', body: { id: def.id },
+            });
+            player = p;
+            applyPlayerState();
+            renderQuests();
+            haptic('success');
+            playSound('win');
+            spawnConfetti(30, 'win');
+            bumpPill(def.rewardType === 'coins' ? 'coinsPill' : 'ticketsPill');
+          } catch (e) { haptic('error'); console.error(e); }
         });
         container.appendChild(el);
       }
     }
+    function renderQuestsIfOpen() {
+      if (document.getElementById('tab-quests').classList.contains('active')) renderQuests();
+    }
 
-    // ---------- Лидерборд ----------
-    const DEMO_PLAYERS = [
-      { name: 'Алексей', coins: 12500, best: 2000 },
-      { name: 'Мария', coins: 8700, best: 1500 },
-      { name: 'Дмитрий', coins: 5400, best: 1000 },
-      { name: 'Ольга', coins: 3200, best: 500 },
-      { name: 'Иван', coins: 1800, best: 500 },
-      { name: 'Светлана', coins: 950, best: 200 },
-      { name: 'Павел', coins: 420, best: 100 },
-    ];
-    function getPlayerName() {
-      const user = tg?.initDataUnsafe?.user;
-      if (user?.first_name) return user.first_name;
-      return 'Гость';
+    // ============ Лидерборд ============
+    async function renderLeaderboard() {
+      try {
+        const { players } = await api('/api/player/leaderboard');
+        const container = document.getElementById('leaderboard');
+        container.innerHTML = '';
+        const myId = player?.id;
+        players.forEach((p, idx) => {
+          const rank = idx + 1;
+          const isMe = p.id === myId;
+          const el = document.createElement('div');
+          el.className = 'lb-row' + (isMe ? ' me' : '');
+          const rankClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
+          el.innerHTML = `
+            <div class="lb-rank ${rankClass}">${rank}</div>
+            <div class="lb-name">${escapeHtml(p.name)}${isMe ? '<span class="you">ВЫ</span>' : ''}</div>
+            <div class="lb-coins">🪙 ${p.coins.toLocaleString('ru-RU')}</div>
+          `;
+          container.appendChild(el);
+        });
+      } catch (e) { console.error(e); }
     }
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
     }
-    function renderLeaderboard() {
-      const container = document.getElementById('leaderboard');
-      if (!container) return;
-      const me = { name: getPlayerName(), coins: state.coins, best: state.bestWin, isMe: true };
-      const all = [...DEMO_PLAYERS.map(p => ({ ...p, isMe: false })), me];
-      all.sort((a, b) => b.coins - a.coins);
-      const top = all.slice(0, 10);
-      if (!top.includes(me)) top.push(me);
-      container.innerHTML = '';
-      top.forEach((p) => {
-        const rank = all.indexOf(p) + 1;
-        const el = document.createElement('div');
-        el.className = 'lb-row' + (p.isMe ? ' me' : '');
-        const rankClass = rank === 1 ? 'top1' : rank === 2 ? 'top2' : rank === 3 ? 'top3' : '';
-        el.innerHTML = `
-          <div class="lb-rank ${rankClass}">${rank}</div>
-          <div class="lb-name">${escapeHtml(p.name)}${p.isMe ? '<span class="you">ВЫ</span>' : ''}</div>
-          <div class="lb-coins">🪙 ${p.coins.toLocaleString('ru-RU')}</div>
-        `;
-        container.appendChild(el);
-      });
-    }
 
-    // ---------- Друзья (реферальная система) ----------
+    // ============ Друзья ============
     function buildRefLink() {
-      const botUsername = tg?.initDataUnsafe?.user?.username
-        ? null // не используется, берём из конфига бота
-        : null;
-      // Ссылка на бота с параметром. Замени 'scratchking_bot' на username своего бота!
-      const BOT_USERNAME = 'ScratchKingbot';
-      return `https://t.me/${BOT_USERNAME}?start=ref_${state.refCode}`;
+      return `https://t.me/${BOT_USERNAME}?start=ref_${player?.refCode || ''}`;
     }
-
     function renderFriends() {
-      ensureRefCode();
-      document.getElementById('refCode').textContent = state.refCode;
-      document.getElementById('refCount').textContent = state.invitedCount;
-      document.getElementById('refEarned').textContent = state.invitedEarned;
-
+      if (!player) return;
+      document.getElementById('refCode').textContent = player.refCode || '—';
+      document.getElementById('refCount').textContent = player.invitedCount;
+      document.getElementById('refEarned').textContent = player.invitedEarned;
       const shareBtn = document.getElementById('refShareBtn');
-      // Клонируем кнопку, чтобы снять старые обработчики
       const newBtn = shareBtn.cloneNode(true);
       shareBtn.parentNode.replaceChild(newBtn, shareBtn);
-
       newBtn.addEventListener('click', () => {
         haptic('light');
         const link = buildRefLink();
         const text = `🎰 Играю в Scratch King! Стирай билеты и выигрывай монеты. Присоединяйся по моей ссылке:`;
         const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
-        if (tg?.openTelegramLink) {
-          tg.openTelegramLink(shareUrl);
-        } else {
-          window.open(shareUrl, '_blank');
-        }
+        if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+        else window.open(shareUrl, '_blank');
       });
     }
 
-    // ---------- Вкладки ----------
+    // ============ Вкладки ============
     const navBtns = document.querySelectorAll('.nav-btn');
     navBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        haptic('light');
+        haptic('light'); playSound('click');
         const tab = btn.dataset.tab;
         navBtns.forEach(b => b.classList.toggle('active', b === btn));
         document.querySelectorAll('.tab-content').forEach(t =>
@@ -1027,27 +1138,34 @@
       });
     });
 
-    // ---------- Кнопка "Новый билет" ----------
-    newTicketBtn.addEventListener('click', newTicket);
+    // ============ СТАРТ ============
+    async function boot() {
+      try {
+        const ok = await initAuth();
+        if (!ok) {
+          document.getElementById('loading').innerHTML =
+            '<div style="text-align:center;padding:20px;">⚠️ Открой игру через Telegram-бот, а не в браузере</div>';
+          return;
+        }
+        applyPlayerState();
+        renderQuests();
+        renderBonus();
+        renderFriends();
+        document.getElementById('loading').classList.add('hidden');
 
-    // ---------- Старт ----------
-    ensureRefCode();
-    checkStartParam();
-    ensureQuestsToday();
-    regenTickets();
-    renderWallet();
-    renderStats();
-    renderLeaderboard();
-    updateTicketPicker();
-    updateNewTicketButton();
-    newTicket();
-
-    setInterval(() => {
-      const before = state.tickets;
-      regenTickets();
-      if (state.tickets !== before) renderWallet();
-      updateNewTicketButton();
-    }, 1000);
+        setInterval(async () => {
+          try {
+            await refreshPlayer();
+            applyPlayerState();
+          } catch (e) { /* ignore */ }
+        }, 10000);
+      } catch (e) {
+        console.error(e);
+        document.getElementById('loading').innerHTML =
+          `<div style="text-align:center;padding:20px;">❌ Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
+      }
+    }
+    boot();
   </script>
 </body>
 </html>
