@@ -333,6 +333,7 @@
       flex-direction: column; gap: 16px;
       z-index: 999;
       font-size: 18px; color: #ffd700;
+      text-align: center; padding: 20px;
     }
     #loading.hidden { display: none; }
     .spinner {
@@ -344,7 +345,6 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Всплывающие монеты */
     .floating-coin {
       position: fixed;
       font-size: 28px;
@@ -483,7 +483,7 @@
   <script>
     // ============ КОНФИГ ============
     const API_URL = 'https://qbi7esk7okrw421w2x2uf6rm.fra.prisma.build';
-    const BOT_USERNAME = 'scratchkingbot'; // ЗАМЕНИ на username своего бота
+    const BOT_USERNAME = 'scratchkingbot';
 
     // ============ TELEGRAM ============
     const tg = window.Telegram?.WebApp;
@@ -497,13 +497,12 @@
       else tg.HapticFeedback.impactOccurred(type);
     }
 
-    // ============ ЗВУКИ (Web Audio API, без файлов) ============
+    // ============ ЗВУКИ ============
     let audioCtx = null;
     function getAudio() {
       if (!audioCtx) {
-        try {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        } catch { audioCtx = null; }
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        catch { audioCtx = null; }
       }
       if (audioCtx?.state === 'suspended') audioCtx.resume();
       return audioCtx;
@@ -525,16 +524,13 @@
     }
     function playSound(kind) {
       if (kind === 'scratch') {
-        // короткий тихий щелчок
         playTone({ freq: 800 + Math.random() * 200, duration: 0.04, type: 'triangle', gain: 0.05 });
       } else if (kind === 'win') {
-        // фанфары: три восходящих ноты
         playTone({ freq: 523.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0 });
         playTone({ freq: 659.25, duration: 0.15, type: 'sine', gain: 0.15, delay: 0.12 });
         playTone({ freq: 783.99, duration: 0.25, type: 'sine', gain: 0.18, delay: 0.24 });
         playTone({ freq: 1046.5, duration: 0.4, type: 'sine', gain: 0.2, delay: 0.38 });
       } else if (kind === 'jackpot') {
-        // эпично: арпеджио вверх + аккорд
         const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
         notes.forEach((f, i) => playTone({ freq: f, duration: 0.12, type: 'square', gain: 0.12, delay: i * 0.08 }));
         setTimeout(() => {
@@ -543,7 +539,6 @@
           playTone({ freq: 783.99, duration: 0.8, type: 'sine', gain: 0.15 });
         }, 700);
       } else if (kind === 'empty') {
-        // грустный нисходящий
         playTone({ freq: 330, duration: 0.15, type: 'sine', gain: 0.1, delay: 0 });
         playTone({ freq: 247, duration: 0.25, type: 'sine', gain: 0.1, delay: 0.12 });
       } else if (kind === 'click') {
@@ -556,14 +551,12 @@
     const fxCtx = fxCanvas.getContext('2d');
     let confettiParticles = [];
     let fxRunning = false;
-
     function resizeFx() {
       fxCanvas.width = window.innerWidth;
       fxCanvas.height = window.innerHeight;
     }
     resizeFx();
     window.addEventListener('resize', resizeFx);
-
     function spawnConfetti(count = 60, type = 'win') {
       const colors = type === 'jackpot'
         ? ['#ffd700', '#ffed4e', '#ff6b6b', '#4ecdc4', '#a78bfa', '#f472b6']
@@ -574,8 +567,7 @@
         const angle = Math.random() * Math.PI * 2;
         const speed = 4 + Math.random() * (type === 'jackpot' ? 12 : 7);
         confettiParticles.push({
-          x: cx,
-          y: cy,
+          x: cx, y: cy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 3,
           gravity: 0.25 + Math.random() * 0.15,
@@ -593,20 +585,14 @@
         requestAnimationFrame(animateFx);
       }
     }
-
     function animateFx() {
       fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
       for (let i = confettiParticles.length - 1; i >= 0; i--) {
         const p = confettiParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.vx *= 0.99;
-        p.rotation += p.rotationSpeed;
-        p.life -= p.decay;
+        p.x += p.vx; p.y += p.vy; p.vy += p.gravity;
+        p.vx *= 0.99; p.rotation += p.rotationSpeed; p.life -= p.decay;
         if (p.life <= 0 || p.y > fxCanvas.height + 50) {
-          confettiParticles.splice(i, 1);
-          continue;
+          confettiParticles.splice(i, 1); continue;
         }
         fxCtx.save();
         fxCtx.globalAlpha = Math.min(1, p.life * 1.5);
@@ -622,15 +608,10 @@
         }
         fxCtx.restore();
       }
-      if (confettiParticles.length > 0) {
-        requestAnimationFrame(animateFx);
-      } else {
-        fxRunning = false;
-        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-      }
+      if (confettiParticles.length > 0) requestAnimationFrame(animateFx);
+      else { fxRunning = false; fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); }
     }
 
-    // ============ ВСПЛЫВАЮЩИЕ МОНЕТЫ ============
     function spawnFloatingCoins(amount) {
       const cardRect = document.getElementById('card').getBoundingClientRect();
       const cx = cardRect.left + cardRect.width / 2;
@@ -647,8 +628,6 @@
         setTimeout(() => el.remove(), 1400 + i * 100);
       }
     }
-
-    // ============ ПУЛЬСАЦИЯ ПЛАШКИ ============
     function bumpPill(id) {
       const el = document.getElementById(id);
       el.classList.remove('bump');
@@ -663,18 +642,41 @@
     async function api(path, { method = 'GET', body } = {}) {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
-      const res = await fetch(API_URL + path, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const err = new Error(data.error || `HTTP ${res.status}`);
-        err.data = data;
-        throw err;
+
+      // Таймаут 10 секунд
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+
+      try {
+        const res = await fetch(API_URL + path, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined,
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.error || `HTTP ${res.status}`);
+          err.data = data;
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      } catch (e) {
+        clearTimeout(timeout);
+        if (e.name === 'AbortError') {
+          const err = new Error('timeout');
+          err.isNetwork = true;
+          throw err;
+        }
+        if (e instanceof TypeError || String(e).includes('fetch')) {
+          const err = new Error('network');
+          err.isNetwork = true;
+          throw err;
+        }
+        throw e;
       }
-      return data;
     }
 
     async function initAuth() {
@@ -697,7 +699,6 @@
       player = p;
     }
 
-    // ============ UI ============
     function renderWallet() {
       document.getElementById('coins').textContent = player?.coins ?? 0;
       document.getElementById('tickets').textContent = player?.tickets ?? 0;
@@ -773,13 +774,10 @@
     function showResult(prize) {
       const isEmpty = !prize || prize.empty;
       const isJackpot = prize && prize.finalAmount >= 5000;
-
       if (prize && !isEmpty) {
         resultTextEl.textContent = `🎉 Выигрыш: ${prize.finalAmount} монет!`;
         resultTextEl.classList.remove('empty');
         resultTextEl.classList.toggle('jackpot', isJackpot);
-
-        // Анимации
         if (isJackpot) {
           playSound('jackpot');
           spawnConfetti(120, 'jackpot');
@@ -828,7 +826,6 @@
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointerleave', stop);
 
-    // ============ Тикеты ============
     const ticketOptions = document.querySelectorAll('.ticket-option');
     const TICKET_COSTS = { bronze: 0, silver: 50, gold: 200 };
     function canAfford(type) {
@@ -853,8 +850,7 @@
           });
           player = p;
           applyPlayerState();
-          haptic('light');
-          playSound('click');
+          haptic('light'); playSound('click');
         } catch (e) { console.error(e); }
       });
     });
@@ -887,7 +883,6 @@
       }
     }
 
-    // ============ НОВЫЙ БИЛЕТ ============
     newTicketBtn.addEventListener('click', async () => {
       if (!player) return;
       const type = player.selectedTicket || 'bronze';
@@ -899,7 +894,6 @@
         pendingPrize = prize;
         revealed = false;
         currentTicketType = type;
-
         cardEl.className = 'card ' + type;
         if (prize.amount > 0) {
           prizeEl.textContent = `${prize.emoji} ${prize.label}`;
@@ -912,16 +906,19 @@
         resultEl.classList.remove('show');
         resultTextEl.classList.remove('jackpot');
         applyPlayerState();
-        haptic('medium');
-        playSound('click');
+        haptic('medium'); playSound('click');
         bumpPill(type === 'bronze' ? 'ticketsPill' : 'coinsPill');
       } catch (e) {
         haptic('error');
-        resultTextEl.textContent = e.message === 'no_tickets'
-          ? '❌ Нет билетов. Подожди восстановления!'
-          : e.message === 'not_enough_coins'
-            ? '❌ Не хватает монет!'
-            : '❌ Ошибка: ' + e.message;
+        if (e.isNetwork) {
+          resultTextEl.textContent = '⚠️ Не удалось связаться с сервером. Проверь интернет или попробуй позже.';
+        } else if (e.message === 'no_tickets') {
+          resultTextEl.textContent = '❌ Нет билетов. Подожди восстановления!';
+        } else if (e.message === 'not_enough_coins') {
+          resultTextEl.textContent = '❌ Не хватает монет!';
+        } else {
+          resultTextEl.textContent = '❌ Ошибка: ' + e.message;
+        }
         resultTextEl.classList.add('empty');
         resultEl.classList.add('show');
       }
@@ -967,8 +964,7 @@
             player = p;
             applyPlayerState();
             renderShop();
-            haptic('success');
-            playSound('win');
+            haptic('success'); playSound('win');
           } catch (e) { haptic('error'); console.error(e); }
         });
         upgradesEl.appendChild(el);
@@ -1014,10 +1010,7 @@
         player = p;
         applyPlayerState();
         renderBonus();
-        haptic('success');
-        playSound('win');
-        spawnConfetti(40, 'win');
-        bumpPill('coinsPill');
+        haptic('success'); playSound('win'); spawnConfetti(40, 'win'); bumpPill('coinsPill');
       } catch (e) { haptic('error'); console.error(e); }
     });
 
@@ -1059,9 +1052,7 @@
             player = p;
             applyPlayerState();
             renderQuests();
-            haptic('success');
-            playSound('win');
-            spawnConfetti(30, 'win');
+            haptic('success'); playSound('win'); spawnConfetti(30, 'win');
             bumpPill(def.rewardType === 'coins' ? 'coinsPill' : 'ticketsPill');
           } catch (e) { haptic('error'); console.error(e); }
         });
@@ -1161,8 +1152,13 @@
         }, 10000);
       } catch (e) {
         console.error(e);
-        document.getElementById('loading').innerHTML =
-          `<div style="text-align:center;padding:20px;">❌ Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
+        if (e.isNetwork) {
+          document.getElementById('loading').innerHTML =
+            '<div style="text-align:center;padding:20px;">⚠️ Не удалось связаться с сервером.<br>Проверь интернет и попробуй открыть игру снова.</div>';
+        } else {
+          document.getElementById('loading').innerHTML =
+            `<div style="text-align:center;padding:20px;">❌ Ошибка загрузки:<br>${escapeHtml(e.message)}</div>`;
+        }
       }
     }
     boot();
